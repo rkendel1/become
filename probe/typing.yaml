@@ -1,21 +1,21 @@
 appId: company.boundry.become
 ---
-- launchApp: { clearState: true }
-- extendedWaitUntil: { visible: { id: js-plain }, timeout: 60000 }
-- tapOn: { id: in-plain }
+- launchApp: { clearState: true, clearKeychain: true }
+- extendedWaitUntil: { visible: { id: first-identity }, timeout: 60000 }
+- tapOn: { id: first-identity }
+- tapOn: { id: identity-name }
 - inputText: The calm leader
-- tapOn: { id: in-max }
-- inputText: The calm leader
-- tapOn: { id: in-line }
-- inputText: The calm leader
-- tapOn: { id: in-both }
-- inputText: The calm leader
-- tapOn: { id: in-next }
-- inputText: The calm leader
-- tapOn: { id: in-nocorrect }
-- inputText: The calm leader
-- tapOn: { id: in-kit }
-- inputText: The calm leader
-- takeScreenshot: fast
-- inputText: X
-- takeScreenshot: after-one-more
+- takeScreenshot: 1-typed
+- tapOn: { id: identity-description }
+- takeScreenshot: 2-left-name
+- inputText: I am someone
+- takeScreenshot: 3-described
+- tapOn: { id: identity-next }
+- takeScreenshot: 4-next
+- tapOn: { id: identity-finish }
+- waitForAnimationToEnd
+- takeScreenshot: 5-saved
+- tapOn: "Who are you becoming.*"
+- tapOn: { id: identity-name }
+- inputText: XYZ
+- takeScreenshot: 6-edited

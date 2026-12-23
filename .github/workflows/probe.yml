@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 26 }
       - run: npm ci
-      - run: cp probe/App.tsx native/App.tsx && node scripts/ios.mjs --prebuild
+      - run: node probe/patch.mjs && node scripts/ios.mjs --prebuild
       # Everything native comes from these; the generated project itself gets new ids each time.
       - uses: actions/cache/restore@v4
         id: native
