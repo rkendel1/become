@@ -1,0 +1,17 @@
+# Saying no to the microphone: a plain explanation and a way to change it, and everything else still works.
+appId: company.boundry.become
+---
+- launchApp: { clearState: true, permissions: { microphone: deny } }
+- extendedWaitUntil: { visible: { id: first-identity }, timeout: 60000 }
+- tapOn: Studio
+- tapOn: New script
+- tapOn: { id: write-own }
+- tapOn: { id: script-body }
+- inputText: I say one true thing today.
+- tapOn: { id: record }
+- tapOn: { id: start-recording }
+- extendedWaitUntil: { visible: { text: "BECOME cannot use the microphone.*" }, timeout: 15000 }
+- assertVisible: { text: Open Settings }
+- takeScreenshot: denied
+- tapOn: { id: BackButton }
+- assertVisible: { text: I say one true thing today. }

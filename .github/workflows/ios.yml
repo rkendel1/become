@@ -80,12 +80,15 @@ jobs:
           curl -fsS --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:3000/ && echo server up || tail -20 dev.log
           xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl install "$ID" BECOME.app
-          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           (xcrun simctl spawn "$ID" log stream --predicate 'process == "BECOME" AND (subsystem BEGINSWITH "com.facebook.react" OR subsystem CONTAINS "expo")' > app.log 2>&1 &)
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: The whole journey
         if: matrix.part == 'journey'
-        run: maestro test --test-output-dir shots e2e/journey.yaml
+        run: |
+          maestro test --test-output-dir shots e2e/journey.yaml || FAILED=1
+          maestro test --test-output-dir shots e2e/denied.yaml || FAILED=1
+          exit ${FAILED:-0}
       - name: Screens for the App Store pictures
         if: matrix.part == 'listing'
         run: |
@@ -94,6 +97,8 @@ jobs:
           maestro test --test-output-dir shots listing/light.yaml || FAILED=1
           xcrun simctl ui booted appearance dark
           maestro test --test-output-dir shots listing/dark.yaml || FAILED=1
+          xcrun simctl ui booted content_size accessibility-extra-large
+          maestro test --test-output-dir shots e2e/large-text.yaml || FAILED=1
           exit ${FAILED:-0}
       - if: always()
         run: mkdir -p crashes && cp ~/Library/Logs/DiagnosticReports/BECOME*.ips crashes/ 2>/dev/null || true

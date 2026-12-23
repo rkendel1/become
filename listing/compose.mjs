@@ -13,11 +13,11 @@ const C = { night: "#1B1D1C", paper: "#F1EFEA", sand: "#E9DDC4", moss: "#3E5647"
 // `at`: where the phone sits. "low" runs off the bottom edge, "high" off the top with the words beneath it.
 const PANELS = [
   { file: "1-hear", shot: "player", bg: C.night, fg: C.light, line: C.gold, at: "low", ring: true, words: "Hear the person<br>you’re becoming" },
-  { file: "2-identity", shot: "identities", bg: C.paper, fg: C.ink, line: C.deep, at: "low", words: "Start with who you are<br>on your best days" },
+  { file: "2-identity", shot: "home", bg: C.paper, fg: C.ink, line: C.deep, at: "low", words: "Start with who you are<br>on your best days" },
   { file: "3-script", shot: "script", bg: C.sand, fg: C.ink, line: C.deep, at: "high", words: "Write words you<br>can believe" },
   { file: "4-record", shot: "record", bg: C.moss, fg: C.light, line: C.gold, at: "low", words: "Say it in<br>your own voice" },
   { file: "5-listen", shot: "listen", bg: C.paper, fg: C.ink, line: C.deep, at: "high", words: "Listen offline, with<br>the screen locked" },
-  { file: "6-private", shot: "account", bg: C.night, fg: C.light, line: C.gold, at: "low", words: "Your voice stays<br>on your iPhone" },
+  { file: "6-private", shot: "privacy", bg: C.night, fg: C.light, line: C.gold, at: "low", words: "Your voice stays<br>on your iPhone" },
 ];
 // One voice across the whole set: each picture shows its own stretch of the same line.
 const voice = (x) => { const t = x / 1320; return Math.abs(Math.sin(t * 5.1) * 0.55 + Math.sin(t * 13.7 + 1) * 0.3 + Math.sin(t * 31 + 2) * 0.15) * (0.55 + 0.45 * Math.sin(t * 2.2 + 0.6)) + 0.05; };
@@ -31,8 +31,8 @@ const page = (p, i) => {
   const top = p.at === "low" ? 640 : H - 660 - tall - 22;
   return `<!doctype html><style>@font-face{font-family:S;src:url(${font});font-weight:200 900}*{box-sizing:border-box}body{margin:0;width:${W}px;height:${H}px;background:${p.bg};position:relative;overflow:hidden}
 svg{position:absolute;inset:0}h1{position:absolute;left:60px;right:60px;margin:0;text-align:center;color:${p.fg};font:480 130px/1.1 S;font-optical-sizing:auto;letter-spacing:-.018em;${p.at === "low" ? "top:185px" : "bottom:185px"}}
-.phone{position:absolute;left:${(W - screen) / 2 - 22}px;top:${top}px;padding:22px;background:#0c0d0c;border-radius:158px;box-shadow:0 0 0 3px ${p.bg === C.night ? "#4b4f4c" : "#2b2e2c"},0 50px 110px rgba(20,18,12,.32)}.phone>*{display:block;width:${screen}px;height:${tall}px;border-radius:136px;background:#888}</style>
-<svg viewBox="0 0 ${W} ${H}">${p.ring ? ring(p.line) : band(i, p.line)}</svg><h1>${p.words}</h1><div class="phone">${has ? `<img src="${uri(path, "image/png")}">` : "<div></div>"}</div>`;
+.phone{position:absolute;left:${(W - screen) / 2 - 22}px;top:${top}px;padding:22px;background:#0c0d0c;border-radius:158px;box-shadow:0 0 0 3px ${p.bg === C.night ? "#4b4f4c" : "#2b2e2c"},0 50px 110px rgba(20,18,12,.32)}.island{position:absolute;z-index:1;top:54px;left:50%;margin-left:-145px;width:290px;height:84px;border-radius:42px;background:#000}.phone>.screen{display:block;width:${screen}px;height:${tall}px;border-radius:136px;background:#888}</style>
+<svg viewBox="0 0 ${W} ${H}">${p.ring ? ring(p.line) : band(i, p.line)}</svg><h1>${p.words}</h1><div class="phone"><i class="island"></i>${has ? `<img class="screen" src="${uri(path, "image/png")}">` : '<div class="screen"></div>'}</div>`;
 };
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();

@@ -25,7 +25,7 @@ appId: company.boundry.become
 - tapOn: { id: identity-next }
 - tapOn: { id: identity-next }
 - tapOn: { id: identity-next }
-- assertVisible: { id: identity-title }
+- assertVisible: { id: identity-title, text: The calm leader }
 - takeScreenshot: 04-identity
 - tapOn: { id: write-script }
 - takeScreenshot: 05-new-script
@@ -50,11 +50,24 @@ appId: company.boundry.become
 - extendedWaitUntil: { visible: { id: make-recording }, timeout: 20000 }
 - takeScreenshot: 11-mix
 - tapOn: { id: chip-shore }
+- scrollUntilVisible: { element: { id: chip-4 }, direction: DOWN }
+- tapOn: { id: chip-4 }
 - tapOn: { id: make-recording }
 - extendedWaitUntil: { visible: { id: player-title }, timeout: 60000 }
 - assertVisible: { text: Pause }
 - takeScreenshot: 12-player
+# It goes on while the phone is locked, and is still playing afterwards.
+- copyTextFrom: { id: scrub-label }
+- evalScript: "${output.before = maestro.copiedText}"
+- pressKey: lock
 - runFlow: { file: wait.yaml }
+- pressKey: lock
+- launchApp: { stopApp: false, clearState: false }
+- assertVisible: { text: Pause }
+- copyTextFrom: { id: scrub-label }
+- evalScript: "${output.after = maestro.copiedText}"
+- assertTrue: "${output.after > output.before}"
+- takeScreenshot: 12-after-lock
 - tapOn: { id: player-options }
 - takeScreenshot: 13-player-options
 - tapOn: { id: close-player }
@@ -102,7 +115,7 @@ appId: company.boundry.become
 - scrollUntilVisible: { element: { id: delete-account }, direction: DOWN }
 - tapOn: { id: delete-account }
 - takeScreenshot: 23-delete-account
-- tapOn: { text: Delete account, index: 1 }
+- tapOn: { text: Delete account, index: 0 }
 - extendedWaitUntil: { visible: { text: "Your account was deleted.*" }, timeout: 20000 }
 - takeScreenshot: 24-account-deleted
 # The code no longer opens anything.
@@ -114,6 +127,6 @@ appId: company.boundry.become
 - tapOn: { id: BackButton }
 - scrollUntilVisible: { element: { id: erase }, direction: DOWN }
 - tapOn: { id: erase }
-- tapOn: { text: Delete everything, index: 1 }
+- tapOn: { text: Delete everything, index: 0 }
 - extendedWaitUntil: { visible: { id: first-identity }, timeout: 20000 }
 - takeScreenshot: 25-erased

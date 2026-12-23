@@ -29,6 +29,6 @@ appId: company.boundry.become
 - tapOn: { id: BackButton }
 - tapOn: Home
 - tapOn: { id: settings }
-- tapOn: { id: account }
+- tapOn: Privacy Policy
 - waitForAnimationToEnd
-- takeScreenshot: account
+- takeScreenshot: privacy

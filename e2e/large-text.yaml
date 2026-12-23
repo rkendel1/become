@@ -1,0 +1,16 @@
+# The main screens at a very large text size. Needs listing/seed.mts first.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- takeScreenshot: large-home
+- tapOn: Listen
+- waitForAnimationToEnd
+- takeScreenshot: large-listen
+- tapOn: Studio
+- tapOn: { text: "Before a hard conversation.*" }
+- waitForAnimationToEnd
+- takeScreenshot: large-script
+- tapOn: { id: record }
+- waitForAnimationToEnd
+- takeScreenshot: large-record
