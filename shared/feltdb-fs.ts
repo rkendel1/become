@@ -12,6 +12,7 @@ export interface ExpoDirectory { readonly uri: string; readonly exists: boolean;
 export interface Expo { File: new (uri: string) => ExpoFile; Directory: new (uri: string) => ExpoDirectory; modes: { read: unknown; readWrite: unknown } }
 
 type Opened = { path: string; handle: ExpoHandle | null; at: number };
+const ASIDE = ".replaced";
 const failure = (code: string, path: string) => Object.assign(new Error(`${code}: ${path}`), { code });
 export const toUri = (path: string) => `file://${path.split("/").map(encodeURIComponent).join("/")}`;
 export const toPath = (uri: string) => decodeURIComponent(uri.replace(/^file:\/\//, "")).replace(/\/$/, "");
@@ -82,7 +83,28 @@ export function createFs({ File, Directory, modes }: Expo) {
       if (typeof target === "number") fs.writeSync(target, bytesOf(data), 0, bytesOf(data).length, 0);
       else { const f = file(target); if (!f.exists) f.create(); f.writeSync(bytesOf(data)); }
     },
-    renameSync(from: string, to: string) { existing(from).moveSync(file(to) as never, { overwrite: true }); },
+    /**
+     * iOS's "move, overwriting" deletes the old file before it moves the new one, so an app killed in between would have
+     * neither. The old one steps aside first and goes only when the new one is in place; `settle` finishes or undoes
+     * what a kill interrupted.
+     */
+    renameSync(from: string, to: string) {
+      const source = existing(from), aside = `${to}${ASIDE}`;
+      if (!file(to).exists) return source.moveSync(file(to) as never);
+      if (file(aside).exists) file(aside).delete();
+      file(to).moveSync(file(aside) as never);
+      source.moveSync(file(to) as never);
+      file(aside).delete();
+    },
+    /** Before the database opens: put back a file whose replacement never arrived. */
+    settle(path: string) {
+      if (!folder(path).exists) return;
+      for (const name of fs.readdirSync(path)) {
+        if (!name.endsWith(ASIDE)) continue;
+        const aside = `${path}/${name}`, original = aside.slice(0, -ASIDE.length);
+        if (file(original).exists) file(aside).delete(); else file(aside).moveSync(file(original) as never);
+      }
+    },
     copyFileSync(from: string, to: string) { existing(from).copySync(file(to) as never, { overwrite: true }); },
     /** iOS offers no hard links here. FeltDB copies instead when this refuses. */
     linkSync(_from: string, to: string) { throw failure("ENOTSUP", to); },

@@ -13,6 +13,9 @@ import { pathToFileURL } from "node:url";
 
 const at = (path: string) => pathToFileURL(join(import.meta.dirname, "..", path)).href;
 const calls = { moved: 0, opened: 0 };
+/** Counts down to the file operation at which the app is "killed". */
+let fuse = Infinity;
+const step = () => { if (--fuse < 0) throw new Error("killed"); };
 class File {
   uri: string;
   constructor(uri: string) { this.uri = uri; }
@@ -20,19 +23,19 @@ class File {
   get exists() { return disk.existsSync(this.#p) && disk.statSync(this.#p).isFile(); }
   get size() { return disk.statSync(this.#p).size; }
   create(o: { overwrite?: boolean } = {}) { if (this.exists && !o.overwrite) throw new Error("exists"); disk.writeFileSync(this.#p, ""); }
-  delete() { disk.unlinkSync(this.#p); }
+  delete() { step(); disk.unlinkSync(this.#p); }
   info() { return { modificationTime: disk.statSync(this.#p).mtimeMs }; }
   bytesSync() { return new Uint8Array(disk.readFileSync(this.#p)); }
-  writeSync(b: Uint8Array) { disk.writeFileSync(this.#p, b); }
-  moveSync(to: File, o: { overwrite?: boolean } = {}) { if (to.exists && !o.overwrite) throw new Error("exists"); disk.renameSync(this.#p, to.#p); this.uri = to.uri; calls.moved++; }
-  copySync(to: File) { disk.copyFileSync(this.#p, to.#p); }
+  writeSync(b: Uint8Array) { step(); disk.writeFileSync(this.#p, b); }
+  moveSync(to: File, o: { overwrite?: boolean } = {}) { if (to.exists) { if (!o.overwrite) throw new Error("exists"); step(); disk.unlinkSync(to.#p); } step(); disk.renameSync(this.#p, to.#p); this.uri = to.uri; calls.moved++; }
+  copySync(to: File) { step(); disk.copyFileSync(this.#p, to.#p); }
   open(mode: string) {
     const fd = disk.openSync(this.#p, mode === "r" ? "r" : "r+"); let offset = 0; calls.opened++;
     return {
       get offset() { return offset; }, set offset(v: number) { offset = v; },
       get size() { return disk.fstatSync(fd).size; },
       readBytesSync(k: number) { const b = new Uint8Array(k), got = disk.readSync(fd, b, 0, k, offset); offset += got; return b.slice(0, got); },
-      writeBytesSync(b: Uint8Array) { disk.writeSync(fd, b, 0, b.length, offset); offset += b.length; },
+      writeBytesSync(b: Uint8Array) { step(); disk.writeSync(fd, b, 0, b.length, offset); offset += b.length; },
       close() { disk.closeSync(fd); },
     };
   }
@@ -62,6 +65,7 @@ registerHooks({
 const core = at("node_modules/@feltdb/core/dist/");
 const { FileJsDb } = (await import(`${core}file-db.js?phone`)) as typeof import("@feltdb/core/file-db");
 const { open } = (await import(`${core}db.js?phone`)) as typeof import("@feltdb/core/db");
+const { settle } = (await import(at("native/feltdb/fs.ts"))) as { settle(path: string): void };
 const folder = () => join(disk.mkdtempSync(join(tmpdir(), "become phone ")), "become");
 const start = async (path: string) => { const file = new FileJsDb(path, { access: "exclusive", retainOperations: 0 }); return { file, db: await open(file as never) }; };
 const put = (id: string, value: Record<string, unknown>) => ({ operations: [{ collection: "script", id, value: { id, ...value } }] }) as never;
@@ -113,4 +117,26 @@ test("compaction rewrites the files, and deleted words are gone from all of them
   assert.ok(!disk.readdirSync(path).some((f) => disk.readFileSync(join(path, f)).includes("WORDS-TO-DELETE")));
   await db.close();
   assert.equal((await (await start(path)).db.collection("script").all()).length, 1);
+});
+
+test("killed at any single file operation while compacting, nothing confirmed is lost", async () => {
+  const path = folder(), first = await start(path);
+  for (let i = 0; i < 4; i++) await first.db.transaction(put(`s${i}`, { body: `body ${i}` }));
+  first.file.compact(); // so that there is a snapshot, and a backup, to replace
+  await first.db.transaction(put("s4", { body: "body 4" }));
+  await first.db.close();
+  let survived = 0, finished = false;
+  for (let at = 0; !finished && at < 80; at++) {
+    const copy = `${path}-${at}`; disk.cpSync(path, copy, { recursive: true });
+    const run = await start(copy);
+    fuse = at;
+    try { run.file.compact(); finished = true; } catch { /* killed */ }
+    const left = `${copy}-left`; disk.cpSync(copy, left, { recursive: true }); // what is on disk at that moment
+    fuse = Infinity;
+    settle(left);
+    const again = await start(left);
+    assert.deepEqual((await again.db.collection<{ id: string }>("script").all()).map((s) => s.id).sort(), ["s0", "s1", "s2", "s3", "s4"], `killed at operation ${at}`);
+    survived++;
+  }
+  assert.ok(finished && survived > 6, `${survived} moments tried`);
 });

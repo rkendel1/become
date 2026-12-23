@@ -3,7 +3,14 @@
  * the icon and the launch screen. scripts/ios.mjs puts this file beside FeltKit's generated app.json; Expo reads
  * app.json first and passes it in as `config`, so FeltKit still owns identity, version and scheme.
  */
+const { withEntitlementsPlist } = require("expo/config-plugins");
 const native = "../../native";
+
+// BECOME schedules reminders on the phone and receives no push messages, so it asks for no push entitlement.
+const withoutPush = (config) => withEntitlementsPlist(config, (c) => { delete c.modResults["aps-environment"]; return c; });
+// FeltKit declares "no non-exempt encryption" for every app. BECOME encrypts backups itself, so App Store Connect should ask.
+const withoutAssumedAnswer = ({ ITSAppUsesNonExemptEncryption, ...infoPlist } = {}) => infoPlist;
+const collected = (type) => ({ NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: true, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"] });
 
 module.exports = ({ config }) => ({
   ...config,
@@ -12,7 +19,9 @@ module.exports = ({ config }) => ({
   ios: {
     ...config.ios,
     supportsTablet: false,
-    privacyManifests: { NSPrivacyTracking: false, NSPrivacyTrackingDomains: [], NSPrivacyCollectedDataTypes: [] },
+    infoPlist: withoutAssumedAnswer(config.ios?.infoPlist),
+    // Only with the optional account: its identifier, and the encrypted text.
+    privacyManifests: { NSPrivacyTracking: false, NSPrivacyTrackingDomains: [], NSPrivacyCollectedDataTypes: [collected("NSPrivacyCollectedDataTypeUserID"), collected("NSPrivacyCollectedDataTypeOtherUserContent")] },
   },
   plugins: [
     ...(config.plugins ?? []),
@@ -25,5 +34,6 @@ module.exports = ({ config }) => ({
     "expo-sharing",
     "expo-asset",
     "@react-native-community/datetimepicker",
+    withoutPush,
   ],
 });

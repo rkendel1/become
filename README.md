@@ -1,0 +1,43 @@
+# BECOME
+
+*Hear the person you’re becoming.* An iPhone app: describe who you are practicing being, write a script, record it in your own voice, and listen to it, offline and with the screen locked.
+
+A FeltKit application, for iOS, built with Expo. No code in this repository is Swift; Expo generates the Xcode project in `.feltkit/native/ios`.
+
+| Where | What |
+| --- | --- |
+| `native/` | The app: React Native screens, and what they need from the phone. `App.tsx` is where FeltKit's native host hands over. |
+| `native/feltdb/` | What lets FeltDB's own file runtime work on the phone, over `expo-file-system`. |
+| `native/host/` | iOS settings `native.json` has no key for: microphone text, background audio, icon, launch screen. |
+| `shared/` | The product, without a phone: data model, store, script composer, audio mixing, backup encryption, legal text. Tested directly. |
+| `feltkit/` | The server: an optional account that holds an encrypted backup of someone's words, and can be deleted. |
+| `e2e/` | The whole journey, driven on a Simulator by Maestro. |
+| `docs/app-store.md` | Everything App Store Connect asks for, the release steps, and the known limitations. |
+
+## Run it
+
+Node 26 or later. For the Simulator, a Mac with Xcode 26.
+
+```bash
+npm install
+npm run dev          # the server, for accounts. The app works without it.
+npm run ios          # build for the Simulator
+npm run ios:metro    # Expo's dev server
+```
+
+```bash
+npm test             # server, store, FeltDB on the phone's file layer, audio, composer, encryption
+npm run typecheck    # after one `npm run build:ios`, which installs the native packages
+npm run build:ios    # generate, typecheck and bundle, on any OS
+```
+
+Every push builds the app and runs the journey on a Simulator (`.github/workflows/ios.yml`).
+
+## How it holds together
+
+- **Where things live.** One FeltDB in the app's Documents folder holds all words and records; audio files sit beside it. Every change is one FeltDB transaction, and a screen shows it only once it is committed. FeltDB journals each commit, so closing the app at any moment loses nothing confirmed. iOS gives JavaScript no `fsync`, so a sudden power loss can cost the last moment's change.
+- **Deleting.** After a deletion FeltDB rewrites its files, so the words are gone from the disk, not only the screen.
+- **Audio.** Voices are recorded as 32 kHz WAV. A finished recording is mixed once, in TypeScript, into one file: the same file plays in the app, on the lock screen and when shared. Trims and levels never alter the original.
+- **Drafts.** Deterministic. `shared/compose.ts` arranges the person's own answers; no model, no network.
+- **The account.** Optional. The phone makes a recovery code; keys derived from it name the account and encrypt the backup (XChaCha20-Poly1305) before it is sent. Recordings are never sent.
+- **Legal text.** `shared/legal.ts` is the only copy. The app shows it, and `npm run legal` writes the web pages in `public/`.

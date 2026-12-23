@@ -5,6 +5,7 @@ import * as Crypto from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import { openState } from "../../shared/feltdb-state";
 import { toPath } from "../../shared/feltdb-fs";
+import { settle } from "../feltdb/fs";
 import type { Kind, Kinds } from "../../shared/model";
 import { Store } from "../../shared/store";
 
@@ -20,6 +21,7 @@ let store: Store | undefined;
 export async function openStore() {
   if (store) return store;
   audio().create({ intermediates: true, idempotent: true });
+  settle(toPath(root().uri));
   const state = await openState(toPath(root().uri), () => root().delete());
   store = await Store.open(state, { id: newId });
   const used = store.files();
