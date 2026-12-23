@@ -1,0 +1,36 @@
+name: probe
+on: { push: { paths: ["probe/**"] } }
+env: { MAESTRO_CLI_NO_ANALYTICS: "1", MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000" }
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      FELTKIT_URL: "http://localhost:3000"
+      APP: .feltkit/native/build/sim/Build/Products/Release-iphonesimulator/BECOME.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26 }
+      - run: npm ci
+      - run: cp probe/App.tsx native/App.tsx && node scripts/ios.mjs --prebuild
+      # Everything native comes from these; the generated project itself gets new ids each time.
+      - uses: actions/cache/restore@v4
+        id: native
+        with:
+          path: ${{ env.APP }}
+          key: sim-${{ hashFiles('.feltkit/native/package-lock.json', 'native/host/app.config.js', 'native/native.json', 'native/assets/*.png') }}
+      - name: Put today's JavaScript in the cached build
+        if: steps.native.outputs.cache-hit == 'true'
+        run: |
+          APP="$PWD/$APP"; cd .feltkit/native
+          npx expo export:embed --platform ios --dev false --reset-cache --bytecode true --entry-file index.ts --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
+          codesign --force --sign - --preserve-metadata=entitlements "$APP"
+      - run: |
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const all=Object.values(d).flat().filter(x=>/^iPhone 1[67] Pro Max/.test(x.name));console.log(all.at(-1).udid)')
+          xcrun simctl boot "$ID"; curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null 2>&1
+          xcrun simctl bootstatus "$ID" -b > /dev/null; xcrun simctl install "$ID" "$APP"
+          ~/.maestro/bin/maestro test --test-output-dir shots probe/typing.yaml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: probe, path: shots, include-hidden-files: true }

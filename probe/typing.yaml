@@ -1,0 +1,21 @@
+appId: company.boundry.become
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: { id: js-plain }, timeout: 60000 }
+- tapOn: { id: in-plain }
+- inputText: The calm leader
+- tapOn: { id: in-max }
+- inputText: The calm leader
+- tapOn: { id: in-line }
+- inputText: The calm leader
+- tapOn: { id: in-both }
+- inputText: The calm leader
+- tapOn: { id: in-next }
+- inputText: The calm leader
+- tapOn: { id: in-nocorrect }
+- inputText: The calm leader
+- tapOn: { id: in-kit }
+- inputText: The calm leader
+- takeScreenshot: fast
+- inputText: X
+- takeScreenshot: after-one-more
