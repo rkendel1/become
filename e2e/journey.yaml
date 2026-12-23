@@ -12,8 +12,8 @@ appId: company.boundry.become
 - inputText: I am someone who leads with calm and says what is true.
 - takeScreenshot: 02-who
 - tapOn: { id: identity-next }
-- tapOn: { id: chip-Calm }
-- tapOn: { id: chip-Curious }
+- tapOn: { id: chip-Composure }
+- tapOn: { id: chip-Curiosity }
 - takeScreenshot: 03-qualities
 - tapOn: { id: identity-next }
 - tapOn: { id: identity-behaviors }
@@ -82,10 +82,10 @@ appId: company.boundry.become
 - tapOn: { id: privacy }
 - assertVisible: { id: legal-privacy }
 - takeScreenshot: 21-privacy
-- back
+- tapOn: { id: BackButton }
 - tapOn: { id: terms }
 - assertVisible: { id: legal-terms }
-- back
+- tapOn: { id: BackButton }
 # Everything is still there after the app is killed.
 - stopApp
 - launchApp: { clearState: false }
@@ -111,7 +111,7 @@ appId: company.boundry.become
 - inputText: "${output.code}"
 - tapOn: { id: restore }
 - extendedWaitUntil: { visible: { text: "There is no account.*" }, timeout: 20000 }
-- back
+- tapOn: { id: BackButton }
 - scrollUntilVisible: { element: { id: erase }, direction: DOWN }
 - tapOn: { id: erase }
 - tapOn: { text: Delete everything, index: 1 }

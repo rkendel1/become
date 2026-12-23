@@ -200,3 +200,8 @@ test("routines know when they come round, and listening is counted without strea
   const play = (days: number, seconds: number) => ({ id: "", updated: 0, created: new Date(2026, 11, 21 - days, 7).getTime(), sessionId: "", seconds, completed: true });
   assert.equal(daysListened([play(0, 60), play(0, 90), play(2, 60), play(3, 5), play(9, 60)], monday), 2);
 });
+
+test("a quality can be a noun or an adjective, and the draft still reads as a sentence", () => {
+  const body = compose({ ...blank, name: "x", traits: ["Playful", "Tenderness"] } as never, "identity", 5).body;
+  assert.match(body, /I am practicing being playful and tenderness\./); assert.match(body, /practice being playful|what being playful looks/); assert.doesNotMatch(body, /practice playful/);
+});

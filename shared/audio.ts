@@ -54,6 +54,14 @@ function samples(source: Source, wav: Wav, from: number, count: number) {
 }
 const rest = () => new Promise<void>((done) => setTimeout(done, 0));
 
+/**
+ * How a recording looks, from the energy in each slice. Its average, not its loudest moment: over minutes, every slice
+ * has a loud moment, and all recordings would look alike. The quietest slices are drawn low, so the rhythm shows.
+ */
+function shape(energy: number[]) {
+  const levels = energy.map(Math.sqrt), sorted = [...levels].sort((a, b) => a - b), high = sorted.at(-1) || 1, low = Math.min(sorted[Math.floor(sorted.length * 0.05)]!, high * 0.6);
+  return levels.map((l) => Math.round((0.06 + 0.94 * Math.max(0, (l - low) / (high - low))) * 100) / 100);
+}
 export interface Levels { peaks: number[]; gain: number; peak: number; verdict: "good" | "quiet" | "loud" | "silent" }
 /** The shape of a recording, and the gain that brings its speech to a comfortable level without clipping. */
 export async function listen(source: Source, wav: Wav, bars = 96): Promise<Levels> {
@@ -65,16 +73,15 @@ export async function listen(source: Source, wav: Wav, bars = 96): Promise<Level
       let sum = 0, n = 0;
       for (let i = w; i < Math.min(block.length, w + 1600); i++, n++) { const x = block[i]! / 32768; sum += x * x; if (x > peak) peak = x; else if (-x > peak) peak = -x; }
       const rms = Math.sqrt(sum / n), bar = Math.min(bars - 1, Math.floor(((at + w) / total) * bars));
-      windows.push(rms); if (rms > heights[bar]!) heights[bar] = rms;
+      windows.push(rms); heights[bar]! += sum;
     }
     await rest();
   }
   // The loud half of the windows is speech; the rest is breath and room.
   const speech = windows.sort((a, b) => b - a)[Math.floor(windows.length * 0.2)] ?? 0;
-  const top = Math.max(...heights, 1e-6);
   return {
     peak,
-    peaks: heights.map((h) => Math.round(Math.pow(h / top, 0.7) * 100) / 100),
+    peaks: shape(heights),
     gain: peak < 0.002 ? 1 : Math.max(0.3, Math.min(6, 0.13 / Math.max(speech, 1e-4), 0.9 / peak)),
     verdict: peak < 0.004 ? "silent" : peak >= 0.995 ? "loud" : speech < 0.012 ? "quiet" : "good",
   };
@@ -127,7 +134,7 @@ export async function render(plan: Plan, sink: Sink, progress?: (done: number) =
         const ends = Math.min(1, t / edge, (e.length - t) / edge);
         const v = part[i]! * e.gain * ends;
         sum[a - at + i]! += v;
-        const bar = Math.floor(((a + i) / total) * bars); if (v > heights[bar]!) heights[bar] = v;
+        const bar = Math.floor(((a + i) / total) * bars); heights[bar]! += v * v;
       }
     }
     const out = new Int16Array(n);
@@ -141,6 +148,5 @@ export async function render(plan: Plan, sink: Sink, progress?: (done: number) =
     progress?.((at + n) / total);
     await rest();
   }
-  const top = Math.max(...heights, 1);
-  return { seconds: total / RATE, peaks: heights.map((h) => Math.round(Math.pow(h / top, 0.7) * 100) / 100) };
+  return { seconds: total / RATE, peaks: shape(heights) };
 }

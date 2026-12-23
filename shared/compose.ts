@@ -68,9 +68,11 @@ export const QUALITY_NAMES = Object.keys(QUALITIES);
 function quality(name: string): Quality {
   const known = Object.keys(QUALITIES).find((k) => k.toLowerCase() === name.trim().toLowerCase());
   if (known) return QUALITIES[known]!;
-  const it = name.trim().toLowerCase();
-  return { does: [`I practice ${it} in small, ordinary choices, where nobody is keeping score.`, `I know what ${it} looks like in me, and today I give it one clear moment.`], tested: [`When ${it} is hard to find, I do the next small thing it would do.`] };
+  const word = name.trim().toLowerCase(), adjective = describes(word), it = adjective ? `being ${word}` : word;
+  return { does: [`I practice ${it} in small, ordinary choices, where nobody is keeping score.`, `I know what ${it} looks like in me, and today I give it one clear moment.`], tested: [adjective ? `When it is hard to be ${word}, I do one small thing that a ${word} person would do.`.replace(/\ba ([aeiou])/, "an $1") : `When ${it} is hard to find, I do the next small thing it would do.`] };
 }
+/** People write "Playful" as readily as "Playfulness". */
+const describes = (word: string) => /(ful|ous|ive|ed|ent|ant|able|ible|ic|ing|ish|less)$/.test(word) && !/(ment|commitment|music|logic|listening|parenting|talent)$/.test(word) || /^(calm|kind|brave|bold|honest|loyal|fair|humble|warm|open|direct|steady|strong|wise|gentle|free|happy|healthy|funny|loving|clear|quiet)$/.test(word);
 
 const VERBS = new Set(("accept act adapt admit aim allow answer apologize appreciate approach arrive ask avoid balance be become begin believe breathe bring build call care carry celebrate challenge change check choose clean close come commit communicate complete consider continue cook create decide deliver do draw drink drive earn eat embrace encourage end enjoy enter exercise expect explain express face feel fight find finish focus follow forgive get give go greet grow guide handle have hear help hold honor hope inspire invest invite join keep know laugh lead learn leave let lift listen live look love make manage mean meet move need notice offer open own pause pay plan play practice pray prepare present protect push put raise reach read recover reflect relax remember reply respect respond rest return run save say see seek serve set share show sit sleep slow smile solve speak spend stand start stay step stick stop stretch study support take talk teach tell thank think train travel treat trust try turn understand use value wait wake walk want watch welcome work write am can will never always").split(" "));
 /** The verb a word is, as "I" would say it ("asks" → "ask"), or null when it is not a verb we are sure of. */
@@ -129,7 +131,7 @@ export function compose(identity: Pick<Identity, "name" | "description" | "trait
   const does = traits.map((t, i) => quality(t).does.map((_, j) => pick(quality(t).does, i + j)));
   const tested = traits.map((t, i) => quality(t).tested.map((_, j) => pick(quality(t).tested, i + j)));
   const across = (sets: string[][], round: number) => sets.map((s) => s[round]).filter((s): s is string => Boolean(s));
-  const names = traits.map((t) => t.toLowerCase());
+  const names = traits.map((t) => t.toLowerCase()).map((t) => (describes(t) ? `being ${t}` : t));
   const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
   const event = context.trim().replace(/[.!?]+$/, "");
 

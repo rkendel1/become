@@ -1,29 +1,31 @@
 name: ios
 on:
   push:
-    paths: ["native/**", "feltkit/**", "shared/**", "scripts/**", "e2e/**", "listing/**", "package*.json", ".feltkit/**", ".github/workflows/ios.yml"]
+    paths: ["native/**", "feltkit/**", "shared/**", "scripts/**", "e2e/**", "listing/**", "package*.json", ".github/workflows/ios.yml"]
 concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 env:
-  APP: .feltkit/native/build/sim/Build/Products/Release-iphonesimulator/BECOME.app
   MAESTRO_CLI_NO_ANALYTICS: "1"
   MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
 jobs:
-  simulator:
+  build:
     runs-on: macos-26
     timeout-minutes: 60
-    env: { FELTKIT_URL: "http://localhost:3000" }
+    env:
+      FELTKIT_URL: "http://localhost:3000"
+      APP: .feltkit/native/build/sim/Build/Products/Release-iphonesimulator/BECOME.app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 26 }
       - run: npm ci
       - run: node scripts/ios.mjs --prebuild
+      # Everything native comes from these; the generated project itself gets new ids each time.
       - uses: actions/cache/restore@v4
         id: native
         with:
           path: ${{ env.APP }}
-          key: sim-${{ hashFiles('.feltkit/native/ios/**', '.feltkit/native/package-lock.json', 'native/host/app.config.js', 'native/native.json') }}
+          key: sim-${{ hashFiles('.feltkit/native/package-lock.json', 'native/host/app.config.js', 'native/native.json', 'native/assets/*.png') }}
       - name: Build Release for the Simulator
         if: steps.native.outputs.cache-hit != 'true'
         run: |
@@ -42,59 +44,69 @@ jobs:
           APP="$PWD/$APP"; cd .feltkit/native
           npx expo export:embed --platform ios --dev false --reset-cache --bytecode true --entry-file index.ts --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
           codesign --force --sign - --preserve-metadata=entitlements "$APP"
+      - run: ditto -c -k --keepParent "$APP" BECOME-simulator.zip
       - uses: actions/upload-artifact@v4
-        with: { name: simulator, path: "${{ env.APP }}" }
-      - name: A voice for the microphone, a server for the account
+        with: { name: simulator, path: BECOME-simulator.zip }
+  simulator:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { part: [journey, listing] }
+    name: ${{ matrix.part }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26 }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: simulator }
+      - name: A phone, a voice for its microphone, a server for the account
         run: |
-          (npm run dev > dev.log 2>&1 &)
-          (curl -fsSL https://get.maestro.mobile.dev | bash > maestro.log 2>&1) &
+          ditto -x -k BECOME-simulator.zip .
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const all=Object.values(d).flat().filter(x=>/^iPhone 1[67] Pro Max/.test(x.name));console.log(all.at(-1).udid)')
           HOMEBREW_NO_AUTO_UPDATE=1 brew install blackhole-2ch switchaudio-osx > brew.log 2>&1 || tail -5 brew.log
           sudo killall coreaudiod || true
           sleep 2
-          SwitchAudioSource -a || true
-          SwitchAudioSource -t input -s "BlackHole 2ch" || true
-          SwitchAudioSource -t output -s "BlackHole 2ch" || true
+          SwitchAudioSource -t input -s "BlackHole 2ch"; SwitchAudioSource -t output -s "BlackHole 2ch"
+          # The time on screen is 9:41; make it morning where this phone is, too.
+          H=$((10#$(date -u +%H) - 9)); sudo systemsetup -settimezone "Etc/GMT$( [ $H -ge 0 ] && [ $H -le 12 ] && echo +$H || ( [ $H -lt 0 ] && echo $H || echo -$((24-H)) ) )" > /dev/null 2>&1 || true
+          xcrun simctl boot "$ID"
+          (npm run dev > dev.log 2>&1 &)
+          curl -fsSL https://get.maestro.mobile.dev | bash > maestro.log 2>&1
           say -o voice.aiff "I take a slow breath in. I let it go. I ask one more question before I decide. I can be calm and still be clear."
           (while true; do afplay voice.aiff; sleep 1; done > /dev/null 2>&1 &)
-          wait
           curl -fsS --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:3000/ && echo server up || tail -20 dev.log
-      - name: The whole journey
-        run: |
-          export PATH="$PATH:$HOME/.maestro/bin"
-          ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const all=Object.values(d).flat().filter(x=>/^iPhone 1[67] Pro Max/.test(x.name));console.log(all.at(-1).udid)')
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
-          xcrun simctl install "$ID" "$APP"
+          xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" BECOME.app
           xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
-          mkdir -p shots
           (xcrun simctl spawn "$ID" log stream --predicate 'process == "BECOME" AND (subsystem BEGINSWITH "com.facebook.react" OR subsystem CONTAINS "expo")' > app.log 2>&1 &)
-          cd shots && maestro --device "$ID" test --debug-output ../maestro ../e2e/journey.yaml
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: The whole journey
+        if: matrix.part == 'journey'
+        run: maestro test --test-output-dir shots e2e/journey.yaml
       - name: Screens for the App Store pictures
-        if: always()
+        if: matrix.part == 'listing'
         run: |
-          export PATH="$PATH:$HOME/.maestro/bin"
-          xcrun simctl uninstall booted company.boundry.become || true
-          xcrun simctl install booted "$APP"
           npx tsx listing/seed.mts "$(xcrun simctl get_app_container booted company.boundry.become data)/Documents"
-          mkdir -p screens && cd screens
           xcrun simctl ui booted appearance light
-          maestro test --debug-output ../maestro ../listing/light.yaml || FAILED=1
+          maestro test --test-output-dir shots listing/light.yaml || FAILED=1
           xcrun simctl ui booted appearance dark
-          maestro test --debug-output ../maestro ../listing/dark.yaml || FAILED=1
-          ls -la; exit ${FAILED:-0}
+          maestro test --test-output-dir shots listing/dark.yaml || FAILED=1
+          exit ${FAILED:-0}
       - if: always()
         run: mkdir -p crashes && cp ~/Library/Logs/DiagnosticReports/BECOME*.ips crashes/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: journey
+          name: ${{ matrix.part }}
           if-no-files-found: ignore
           include-hidden-files: true
           path: |
             shots
-            screens
-            maestro
-            *.log
             crashes
+            *.log
   # The device build, unsigned: only an Apple Developer team can sign it. Runs when the commit message says [archive].
   archive:
     if: contains(github.event.head_commit.message, '[archive]')

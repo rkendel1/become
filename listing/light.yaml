@@ -13,7 +13,7 @@ appId: company.boundry.become
 - tapOn: Studio
 - waitForAnimationToEnd
 - takeScreenshot: studio
-- tapOn: { text: "The calm leader.*", index: 0 }
+- tapOn: { text: "Before a hard conversation.*" }
 - waitForAnimationToEnd
 - takeScreenshot: script
 - tapOn: { id: record }
@@ -25,8 +25,8 @@ appId: company.boundry.become
 - tapOn: { id: finish }
 - extendedWaitUntil: { visible: { id: again }, timeout: 20000 }
 - tapOn: { id: again }
-- back
-- back
+- tapOn: { id: BackButton }
+- tapOn: { id: BackButton }
 - tapOn: Home
 - tapOn: { id: settings }
 - tapOn: { id: account }

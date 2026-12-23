@@ -25,7 +25,7 @@ const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", min
 export function Home() {
   const n = go(), identities = useList("identity"), scripts = useList("script"), takes = useList("take"), sessions = useList("session"), routines = useList("routine"), plays = useList("play"), focusId = useSetting("focus");
   const focus = identities.find((i) => i.id === focusId) ?? identities[0];
-  const hour = new Date().getHours(), greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const hour = new Date().getHours(), greeting = hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const theirs = <T extends { identityId: string | null }>(list: T[]) => list.find((x) => x.identityId === focus?.id);
   const session = sessions.find((s) => s.identityId === focus?.id && s.favorite) ?? theirs(sessions) ?? sessions[0];
   const script = theirs(scripts) ?? scripts[0], recorded = script && takes.some((t) => t.scriptId === script.id);

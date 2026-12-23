@@ -97,7 +97,7 @@ export function Waveform({ peaks, height = 64, from = 0, to = 1, at = 1 }: { pea
 }
 /** Artwork made from the voice itself: the recording's own shape, turned around a circle. Without one, a quiet ring from the name. */
 export function Voiceprint({ peaks, seed = "", size = 160, at = 1 }: { peaks?: number[] | undefined; seed?: string; size?: number; at?: number }) {
-  const c = useTheme(), n = 96, r = size / 2, inner = r * 0.46;
+  const c = useTheme(), n = size < 60 ? 40 : size < 100 ? 60 : 96, r = size / 2, inner = r * 0.46;
   let h = 7; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const heights = peaks?.length ? Array.from({ length: n }, (_, i) => peaks[Math.floor((i / n) * peaks.length)] ?? 0) : Array.from({ length: n }, (_, i) => 0.28 + 0.16 * Math.sin((i / n) * Math.PI * 2 * (3 + (h % 4)) + h) + 0.1 * Math.sin((i / n) * Math.PI * 2 * (7 + (h % 5))));
   return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Svg width={size} height={size}>{heights.map((p, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2, len = inner + Math.max(0.05, Math.min(1, p)) * (r - inner - 2); return <Line key={i} x1={r + Math.cos(a) * inner} y1={r + Math.sin(a) * inner} x2={r + Math.cos(a) * len} y2={r + Math.sin(a) * len} stroke={!peaks?.length ? c.moss : i / n <= at ? c.voice : c.line} strokeOpacity={peaks?.length ? 1 : 0.55} strokeWidth={Math.max(1.4, size / 90)} strokeLinecap="round" />; })}</Svg></View>;

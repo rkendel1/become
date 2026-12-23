@@ -49,7 +49,7 @@ export function EditIdentity({ navigation, route }: Props<"EditIdentity">) {
       <Text size="title">{step.title}</Text><Text tone="soft">{step.line}</Text>
       {problem ? <Notice tone="danger">{problem}</Notice> : null}
       {at === 0 ? <Field testID="identity-name" label="Name" placeholder="The calm leader" value={draft.name} onChangeText={(name) => change({ name })} maxLength={60} autoFocus={!id} returnKeyType="next" /> : null}
-      {at === 1 ? <><Chips label="Qualities" value={draft.traits} options={traits.map((t) => ({ id: t, name: t }))} onChange={(t) => change({ traits: draft.traits.includes(t) ? draft.traits.filter((x) => x !== t) : [...draft.traits, t] })} /><Field label="Something else" placeholder="Playful" value={own} onChangeText={setOwn} onSubmitEditing={addOwn} onBlur={addOwn} maxLength={30} returnKeyType="done" /></> : null}
+      {at === 1 ? <><Chips label="Qualities" value={draft.traits} options={traits.map((t) => ({ id: t, name: t }))} onChange={(t) => change({ traits: draft.traits.includes(t) ? draft.traits.filter((x) => x !== t) : [...draft.traits, t] })} /><Field label="Something else" placeholder="Playfulness" value={own} onChangeText={setOwn} onSubmitEditing={addOwn} onBlur={addOwn} maxLength={30} returnKeyType="done" /></> : null}
       {step.fields.map((f) => <Field key={f.key} testID={`identity-${f.key}`} label={f.label} placeholder={f.hint} value={draft[f.key]} onChangeText={(t) => change({ [f.key]: t })} multiline />)}
     </Screen>
   );
