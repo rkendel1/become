@@ -630,3 +630,37 @@ StoreKit, subscriptions, voice cloning, Mirror Mode, visualizer, and deeper iden
 I’d have the agent maintain a simple ticket ledger with not started / in progress / blocked / verified complete, implementation references, and test evidence.
 
 That way we can keep moving toward submission without losing the larger product vision.
+
+⸻
+
+TICKET LEDGER
+
+Updated 2026-12-23. “Verified” means it was seen working in the running app on an iOS 26 Simulator, or proven by an automated test. Nothing here has run on a physical iPhone yet.
+
+Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/` flows and `e2e/large-text.yaml` · **T** `tests/` (28 tests). J, D and L all passed in [this run](https://github.com/rkendel1/become/actions/runs/51260580904).
+
+| Ticket | Status | Where | Evidence, and what is missing |
+| --- | --- | --- | --- |
+| BE-001 Audit | Verified | `README.md` | The Simulator build and an unsigned device archive both compile |
+| BE-002 Scope freeze | Verified | this file | No Phase 3+ work has been started |
+| BE-003 Design system | In progress | `native/ui/` | L: light, dark, very large text. Missing: a VoiceOver pass, smaller iPhones |
+| BE-010 First launch | Verified | `native/screens/tabs.tsx` | J: no account, no permission until it is needed |
+| BE-011 Identities | In progress | `native/screens/identity.tsx` | J: create, relaunch. T: edit and delete in the store. Missing: edit and delete through the screens |
+| BE-012 Guided creation | Verified | `native/screens/identity.tsx` | J: answered and skipped questions |
+| BE-013 Scripts | In progress | `native/screens/script.tsx`, `shared/compose.ts` | J: draft. D: write your own. T: all modes and lengths. Drafts are assembled on the phone; there is no AI. Missing: earlier versions through the screens |
+| BE-014 Recording | In progress | `native/lib/studio.ts` | J: record, pause, resume, review. D: microphone refused. T: cut-off files. Missing: a phone call or real interruption |
+| BE-015 Production | Verified | `shared/audio.ts` | J: mix. T: length, levels, fades, loops. The sounds are original |
+| BE-016 Listening | In progress | `native/lib/player.ts` | J: playback continues while locked. Missing: lock-screen buttons, sleep timer running out, headphones |
+| BE-017 Routines | In progress | `shared/routines.ts`, `native/lib/reminders.ts` | J: create. T: schedule. Missing: a reminder seen arriving |
+| BE-018 Reflection | In progress | `native/screens/you.tsx` | J: write. Missing: edit and delete through the screens |
+| BE-019 Privacy and data | In progress | `shared/store.ts`, `shared/export.ts` | J: delete account, delete everything. T: deleted words are gone from the files. Missing: export through the share sheet |
+| BE-020 Branding | Verified | `native/assets/`, `native/native.json` | Icon, name and bundle ID are in the build |
+| BE-021 Metadata | In progress | `docs/app-store.md` | Written. The URLs need a deployed server; the policy and terms need a legal name and review |
+| BE-022 Compliance | In progress | `native/host/app.config.js` | Answers written. The encryption answer is the owner’s |
+| BE-023 Pictures | Verified | `docs/listing/` | Six at 1320 × 2868, from real screens |
+| BE-024 QA | In progress | `e2e/`, `tests/` | The full journey passes on a Simulator. Missing: a physical iPhone |
+| BE-025 Distribution build | Blocked | `builds/ios/` | Archive compiles, unsigned. Needs an Apple Developer team |
+| BE-026 Submission | Not started | | Needs BE-025 and the owner’s go-ahead |
+| BE-030 onward | Not started | | After 1.0 |
+
+Watch: once, in an early Simulator run, a typed name was saved as its first letter only. The cause was not found. Fields now also save what they show when they are left, and it did not recur in 13 later tries, 10 of them on a busy machine.
