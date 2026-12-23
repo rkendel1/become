@@ -15,6 +15,8 @@ const at = (path: string) => pathToFileURL(join(import.meta.dirname, "..", path)
 const calls = { moved: 0, opened: 0 };
 /** Counts down to the file operation at which the app is "killed". */
 let fuse = Infinity;
+/** Expo stops the app at any bytes that are not exactly a Uint8Array. */
+const native = (b: Uint8Array) => { assert.equal(b.constructor, Uint8Array, "a Buffer would crash the phone"); return b; };
 const step = () => { if (--fuse < 0) throw new Error("killed"); };
 class File {
   uri: string;
@@ -26,7 +28,7 @@ class File {
   delete() { step(); disk.unlinkSync(this.#p); }
   info() { return { modificationTime: disk.statSync(this.#p).mtimeMs }; }
   bytesSync() { return new Uint8Array(disk.readFileSync(this.#p)); }
-  writeSync(b: Uint8Array) { step(); disk.writeFileSync(this.#p, b); }
+  writeSync(b: Uint8Array) { step(); disk.writeFileSync(this.#p, native(b)); }
   moveSync(to: File, o: { overwrite?: boolean } = {}) { if (to.exists) { if (!o.overwrite) throw new Error("exists"); step(); disk.unlinkSync(to.#p); } step(); disk.renameSync(this.#p, to.#p); this.uri = to.uri; calls.moved++; }
   copySync(to: File) { step(); disk.copyFileSync(this.#p, to.#p); }
   open(mode: string) {
@@ -35,7 +37,7 @@ class File {
       get offset() { return offset; }, set offset(v: number) { offset = v; },
       get size() { return disk.fstatSync(fd).size; },
       readBytesSync(k: number) { const b = new Uint8Array(k), got = disk.readSync(fd, b, 0, k, offset); offset += got; return b.slice(0, got); },
-      writeBytesSync(b: Uint8Array) { step(); disk.writeSync(fd, b, 0, b.length, offset); offset += b.length; },
+      writeBytesSync(b: Uint8Array) { step(); disk.writeSync(fd, native(b), 0, b.length, offset); offset += b.length; },
       close() { disk.closeSync(fd); },
     };
   }

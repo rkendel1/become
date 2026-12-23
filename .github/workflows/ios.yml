@@ -18,7 +18,7 @@ jobs:
         with: { node-version: 26 }
       - run: npm ci
       - run: node scripts/ios.mjs --prebuild
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: native
         with:
           path: ${{ env.APP }}
@@ -30,6 +30,11 @@ jobs:
           set -o pipefail
           xcodebuild -workspace BECOME.xcworkspace -scheme BECOME -configuration Release -sdk iphonesimulator ARCHS=arm64 \
             -destination "generic/platform=iOS Simulator" -derivedDataPath ../build/sim CODE_SIGN_IDENTITY=- build > ../sim.log 2>&1 || { grep -E "error:|error " ../sim.log | head -40; tail -40 ../sim.log; exit 1; }
+      - uses: actions/cache/save@v4
+        if: steps.native.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.APP }}
+          key: ${{ steps.native.outputs.cache-primary-key }}
       - name: Put today's JavaScript in the cached build
         if: steps.native.outputs.cache-hit == 'true'
         run: |
@@ -60,7 +65,7 @@ jobs:
           xcrun simctl install "$ID" "$APP"
           xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           mkdir -p shots
-          (xcrun simctl spawn "$ID" log stream --level error --predicate 'process == "BECOME"' > app.log 2>&1 &)
+          (xcrun simctl spawn "$ID" log stream --predicate 'process == "BECOME" AND (subsystem BEGINSWITH "com.facebook.react" OR subsystem CONTAINS "expo")' > app.log 2>&1 &)
           cd shots && maestro --device "$ID" test --debug-output ../maestro ../e2e/journey.yaml
       - name: Screens for the App Store pictures
         if: always()
@@ -75,16 +80,20 @@ jobs:
           xcrun simctl ui booted appearance dark
           maestro test --debug-output ../maestro ../listing/dark.yaml || FAILED=1
           ls -la; exit ${FAILED:-0}
+      - if: always()
+        run: mkdir -p crashes && cp ~/Library/Logs/DiagnosticReports/BECOME*.ips crashes/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: journey
           if-no-files-found: ignore
+          include-hidden-files: true
           path: |
             shots
             screens
             maestro
             *.log
+            crashes
   # The device build, unsigned: only an Apple Developer team can sign it. Runs when the commit message says [archive].
   archive:
     if: contains(github.event.head_commit.message, '[archive]')

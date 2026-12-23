@@ -13,6 +13,8 @@ export interface Expo { File: new (uri: string) => ExpoFile; Directory: new (uri
 
 type Opened = { path: string; handle: ExpoHandle | null; at: number };
 const ASIDE = ".replaced";
+/** Expo's native side recognizes bytes by their constructor's name and stops the app at a Buffer, so: always a plain copy. */
+const plain = (from: Uint8Array, offset = 0, length = from.length - offset) => { const out = new Uint8Array(length); out.set(from.subarray(offset, offset + length)); return out; };
 const failure = (code: string, path: string) => Object.assign(new Error(`${code}: ${path}`), { code });
 export const toUri = (path: string) => `file://${path.split("/").map(encodeURIComponent).join("/")}`;
 export const toPath = (uri: string) => decodeURIComponent(uri.replace(/^file:\/\//, "")).replace(/\/$/, "");
@@ -25,7 +27,7 @@ export function createFs({ File, Directory, modes }: Expo) {
   const existing = (path: string) => { const f = file(path); if (!f.exists) throw failure("ENOENT", path); return f; };
   const held = (fd: number) => { const o = opened.get(fd); if (!o) throw failure("EBADF", String(fd)); return o; };
   const live = (fd: number) => { const o = held(fd); if (!o.handle) throw failure("EISDIR", o.path); return o as Opened & { handle: ExpoHandle }; };
-  const bytesOf = (data: string | Uint8Array) => (typeof data === "string" ? new TextEncoder().encode(data) : data);
+  const bytesOf = (data: string | Uint8Array) => (typeof data === "string" ? new TextEncoder().encode(data) : plain(data));
 
   const fs = {
     existsSync: (path: string) => file(path).exists || folder(path).exists,
@@ -59,8 +61,7 @@ export function createFs({ File, Directory, modes }: Expo) {
     writeSync(fd: number, from: Uint8Array, offset = 0, length = from.length - offset, position: number | null = null) {
       const o = live(fd), at = position ?? o.at;
       o.handle.offset = at;
-      // Copied: the native side takes a whole buffer, and FeltDB hands over views into larger ones.
-      o.handle.writeBytesSync(from.slice(offset, offset + length));
+      o.handle.writeBytesSync(plain(from, offset, length));
       if (position === null) o.at = at + length;
       return length;
     },
