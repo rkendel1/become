@@ -10,6 +10,7 @@ appId: company.boundry.become
 - inputText: I say one true thing today.
 - tapOn: { id: record }
 - tapOn: { id: start-recording }
+- tapOn: { text: "Don.t Allow", optional: true }
 - extendedWaitUntil: { visible: { text: "BECOME cannot use the microphone.*" }, timeout: 15000 }
 - assertVisible: { text: Open Settings }
 - takeScreenshot: denied

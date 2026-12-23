@@ -1,5 +1,5 @@
 /** The few pieces every screen is made of. */
-import { createContext, useContext, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from "react-native";
 import Slider from "@react-native-community/slider";
 import * as Haptics from "expo-haptics";
@@ -71,8 +71,9 @@ export function Row({ title, detail, icon, left, right, onPress, tone = "ink", c
   );
 }
 export function Field({ label, hint, style, minHeight, ...props }: TextInputProps & { label?: string; hint?: string; minHeight?: number }) {
-  const c = useTheme();
-  return <View style={{ gap: 8 }}>{label ? <Text size="note" tone="soft">{label}</Text> : null}<TextInput accessibilityLabel={label ?? props.placeholder} placeholderTextColor={c.faint} maxFontSizeMultiplier={2.4} selectionColor={c.voice} {...props} style={[{ backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, fontSize: 17, lineHeight: 24, color: c.ink }, props.multiline ? { minHeight: minHeight ?? 110, textAlignVertical: "top" as const } : null, style as TextStyle]} />{hint ? <Text size="small" tone="soft">{hint}</Text> : null}</View>;
+  // iOS has been seen to show typed text without reporting it. What the field holds when it is left is what was meant.
+  const c = useTheme(), told = useRef(props.value), tell = (text: string) => { told.current = text; props.onChangeText?.(text); };
+  return <View style={{ gap: 8 }}>{label ? <Text size="note" tone="soft">{label}</Text> : null}<TextInput accessibilityLabel={label ?? props.placeholder} placeholderTextColor={c.faint} maxFontSizeMultiplier={2.4} selectionColor={c.voice} {...props} onChangeText={tell} onEndEditing={(e) => { if (e.nativeEvent.text !== told.current) tell(e.nativeEvent.text); props.onEndEditing?.(e); }} style={[{ backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, fontSize: 17, lineHeight: 24, color: c.ink }, props.multiline ? { minHeight: minHeight ?? 110, textAlignVertical: "top" as const } : null, style as TextStyle]} />{hint ? <Text size="small" tone="soft">{hint}</Text> : null}</View>;
 }
 export function Chips<T extends string | number>({ options, value, onChange, label }: { options: ReadonlyArray<{ id: NoInfer<T>; name: string }>; value: T | readonly T[]; onChange(id: NoInfer<T>): void; label: string }) {
   const c = useTheme(), many = Array.isArray(value), on = (id: T) => (many ? (value as readonly T[]).includes(id) : value === id);

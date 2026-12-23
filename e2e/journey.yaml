@@ -36,6 +36,7 @@ appId: company.boundry.become
 - assertVisible: { id: start-recording }
 - takeScreenshot: 07-record
 - tapOn: { id: start-recording }
+- tapOn: { text: Allow, optional: true }
 - extendedWaitUntil: { visible: { id: timer }, timeout: 15000 }
 - tapOn: { id: pause }
 - assertVisible: { text: Resume }
@@ -88,6 +89,7 @@ appId: company.boundry.become
 - tapOn: { text: "Set a time to listen.*" }
 - takeScreenshot: 18-routine
 - tapOn: { id: save-routine }
+- tapOn: { text: Allow, optional: true }
 - scrollUntilVisible: { element: { id: settings }, direction: UP }
 - takeScreenshot: 19-home
 - tapOn: { id: settings }

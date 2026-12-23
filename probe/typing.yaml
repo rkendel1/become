@@ -1,7 +1,7 @@
 appId: company.boundry.become
 ---
 - repeat:
-    times: 8
+    times: 10
     commands:
       - launchApp: { clearState: true, clearKeychain: true }
       - extendedWaitUntil: { visible: { id: first-identity }, timeout: 60000 }
@@ -10,5 +10,5 @@ appId: company.boundry.become
       - inputText: The calm leader
       - tapOn: { id: identity-description }
       - inputText: I am someone
-      - copyTextFrom: { id: probe }
-      - evalScript: ${console.log("PROBE " + maestro.copiedText)}
+      - evalScript: ${output.n = (output.n || 0) + 1}
+      - takeScreenshot: probe-${output.n}
