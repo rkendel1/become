@@ -1,0 +1,34 @@
+# Screens for the App Store pictures, in light mode. Needs listing/seed.mts first.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false, permissions: { microphone: allow, notifications: allow } }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- takeScreenshot: home
+- tapOn: Identities
+- waitForAnimationToEnd
+- takeScreenshot: identities
+- tapOn: Listen
+- waitForAnimationToEnd
+- takeScreenshot: listen
+- tapOn: Studio
+- waitForAnimationToEnd
+- takeScreenshot: studio
+- tapOn: { text: "The calm leader.*", index: 0 }
+- waitForAnimationToEnd
+- takeScreenshot: script
+- tapOn: { id: record }
+- tapOn: { id: start-recording }
+- extendedWaitUntil: { visible: { id: timer }, timeout: 15000 }
+- runFlow: { file: ../e2e/wait.yaml }
+- runFlow: { file: ../e2e/wait.yaml }
+- takeScreenshot: record
+- tapOn: { id: finish }
+- extendedWaitUntil: { visible: { id: again }, timeout: 20000 }
+- tapOn: { id: again }
+- back
+- back
+- tapOn: Home
+- tapOn: { id: settings }
+- tapOn: { id: account }
+- waitForAnimationToEnd
+- takeScreenshot: account

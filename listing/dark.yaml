@@ -1,0 +1,14 @@
+# The player, in dark mode.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- takeScreenshot: home-dark
+- tapOn: { id: play-primary }
+- extendedWaitUntil: { visible: { id: player-title }, timeout: 20000 }
+- tapOn: { text: Forward 15 seconds }
+- tapOn: { text: Forward 15 seconds }
+- tapOn: { text: Forward 15 seconds }
+- tapOn: { text: Forward 15 seconds }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: player

@@ -49,7 +49,7 @@ Write about who you are practicing being. Record it in your own voice. Listen wh
 The first version of BECOME.
 
 **Screenshots**
-Taken by the Simulator journey at 6.9-inch size; see `docs/screenshots/`.
+Six, in `docs/listing/`, in order. 1320 × 2868 (6.9-inch), which the App Store scales for smaller iPhones; no iPad set is needed because the app is iPhone only. They frame real screens from the Simulator: `listing/` fills the app, takes the screens and composes the pictures.
 
 ## App Privacy answers
 
