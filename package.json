@@ -1,0 +1,35 @@
+{
+  "name": "become",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "feltkit dev",
+    "build": "node scripts/legal.mjs && feltkit build",
+    "start": "feltkit start",
+    "test": "feltkit test",
+    "typecheck": "tsc --noEmit",
+    "legal": "node scripts/legal.mjs",
+    "codegen": "feltkit codegen",
+    "inspect": "feltkit inspect",
+    "deploy": "feltkit deploy",
+    "deploy:appboundry": "feltkit deploy --target appboundry",
+    "deploy:fly": "feltkit deploy --target fly",
+    "ios": "node scripts/ios.mjs --compile",
+    "build:ios": "node scripts/ios.mjs",
+    "ios:metro": "node scripts/ios.mjs --metro"
+  },
+  "dependencies": {
+    "@feltdb/feltkit": "0.6.13",
+    "@noble/ciphers": "2.0.1",
+    "@noble/hashes": "2.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

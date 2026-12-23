@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "BECOME",
+    "slug": "become",
+    "version": "1.0.0",
+    "scheme": "become",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "company.boundry.become",
+      "buildNumber": "10000",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "package": "company.boundry.become",
+      "versionCode": 10000
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+/**
+ * BECOME's backend. The iOS app works without it: identities, scripts and recordings live on the phone.
+ *
+ * It holds one optional thing, an encrypted text backup, and the account that owns it. An account has no name,
+ * e-mail address or password. The phone generates a recovery code, derives two independent keys from it (HKDF), and
+ * sends only the first: the account key. The second encrypts the backup on the phone and never leaves it, so this
+ * server stores text it cannot read.
+ *
+ * Why not FeltKit's built-in accounts: in 0.6.13 an application cannot delete one (the `_feltkit_account*`
+ * collections refuse application code), and an account a customer cannot delete is not acceptable here or to Apple
+ * (App Review Guideline 5.1.1(v)). This account is ordinary application data, so deleting it deletes it.
+ */
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { feltkit, s } from "@feltdb/feltkit";
+
+/** Header carrying the account key: 32 random-looking bytes, base64url. */
+export const ACCOUNT_KEY_HEADER = "x-become-account-key";
+const ACCOUNT_KEY = /^[A-Za-z0-9_-]{43}$/;
+
+export const app = feltkit({
+  name: "become",
+  displayName: "BECOME",
+  description: "Optional encrypted backup for the BECOME iOS app.",
+  roles: { person: ["account.*", "backup.*"] },
+  auth: {
+    // The key has 256 bits of entropy, so its digest is a safe identifier: it cannot be guessed or reversed.
+    authenticate: ({ headers }) => {
+      const key = headers[ACCOUNT_KEY_HEADER];
+      if (!key || !ACCOUNT_KEY.test(key)) return null;
+      return { id: `acct_${bytesToHex(sha256(utf8ToBytes(key)))}`, type: "user", roles: ["person"] };
+    },
+  },
+  // Deleted ciphertext also leaves FeltDB's operation history once this many newer writes exist (the minimum).
+  history: { retainOperations: 1000 },
+  activity: { record: "errors", retain: 500 },
+  quotas: { limit: 240, windowMs: 60_000, per: "principal" },
+});
+
+/** The record that makes an account exist. Its id in `owner` is the digest of the account key. */
+export const accounts = app.collection("accounts", { owner: s.string(), createdAt: s.number() }, { unique: [["owner"]] });
+
+/** One encrypted backup per account, split so no record is large. All parts share a revision. */
+export const parts = app.collection(
+  "backup_parts",
+  { owner: s.string(), revision: s.number(), index: s.number(), count: s.number(), savedAt: s.number(), data: s.string({ maxLength: 60_000 }) },
+  { indexes: [{ fields: ["owner"] }] },
+);

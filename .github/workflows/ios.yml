@@ -1,0 +1,26 @@
+name: ios
+on:
+  push:
+    paths: ["native/**", "feltkit/**", "shared/**", "scripts/**", "e2e/**", "package*.json", ".github/workflows/ios.yml"]
+concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26 }
+      - run: npm ci
+      - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone
+      - run: node scripts/ios.mjs --prebuild
+      - name: Build Release for the Simulator
+        run: |
+          cd .feltkit/native/ios && pod install
+          set -o pipefail
+          xcodebuild -workspace BECOME.xcworkspace -scheme BECOME -configuration Release -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath ../build/sim CODE_SIGN_IDENTITY=- build > ../sim.log 2>&1 || { grep -E "error:|error " ../sim.log | head -40; tail -40 ../sim.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator, path: ".feltkit/native/build/sim/Build/Products/Release-iphonesimulator/BECOME.app", if-no-files-found: ignore }

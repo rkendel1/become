@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.DS_Store
+# FeltKit's local state and build output are never committed, with one exception: the generated iOS project.
+.feltkit/*
+!.feltkit/native/
+.feltkit/native/*
+!.feltkit/native/ios/
+!.feltkit/native/app.json
+!.feltkit/native/package.json
+!.feltkit/native/package-lock.json
+.feltkit/native/ios/Pods/
+.feltkit/native/ios/build/
+.feltkit/native/ios/**/xcuserdata/
+.feltkit-platform/
+.env
+.env.*
+!.env.example
+.feltdb/
+*.app/
