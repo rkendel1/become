@@ -55,6 +55,7 @@ class Directory {
 const provided = new Set(["fs", "path", "os", "crypto"]);
 registerHooks({
   resolve(name, context, next) {
+    if (name === "buffer") return next(at("node_modules/buffer/index.js"), context);
     if (name === "expo-file-system") return { url: "data:text/javascript,export const { File, Directory, FileMode } = globalThis.__expo;", format: "module", shortCircuit: true };
     // A separate copy of FeltDB (?phone), so the other tests keep Node's own file system.
     if (/@feltdb\/core\/dist\/.*\?phone/.test(context.parentURL ?? "")) {
@@ -63,7 +64,16 @@ registerHooks({
     }
     return next(name, context);
   },
+  load(url, context, next) {
+    const loaded = next(url, context);
+    if (!/@feltdb\/core\/dist\/.*\?phone/.test(url)) return loaded;
+    return { ...loaded, source: `const Buffer = globalThis.__phoneBuffer;\n${typeof loaded.source === "string" ? loaded.source : new TextDecoder().decode(loaded.source as Uint8Array)}` };
+  },
 });
+// The phone's Buffer, on Hermes: `subarray` ignores the subclass. Node's own would hide what that breaks.
+const { Buffer: PhoneBuffer } = (await import(at("native/feltdb/buffer.ts"))) as { Buffer: typeof Buffer };
+Object.defineProperty(PhoneBuffer, Symbol.species, { value: Uint8Array });
+(globalThis as Record<string, unknown>).__phoneBuffer = PhoneBuffer;
 const core = at("node_modules/@feltdb/core/dist/");
 const { FileJsDb } = (await import(`${core}file-db.js?phone`)) as typeof import("@feltdb/core/file-db");
 const { open } = (await import(`${core}db.js?phone`)) as typeof import("@feltdb/core/db");

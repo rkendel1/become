@@ -7,6 +7,7 @@ permissions: { contents: read }
 env:
   APP: .feltkit/native/build/sim/Build/Products/Release-iphonesimulator/BECOME.app
   MAESTRO_CLI_NO_ANALYTICS: "1"
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
 jobs:
   simulator:
     runs-on: macos-26
