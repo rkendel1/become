@@ -1,26 +1,73 @@
 name: ios
 on:
   push:
-    paths: ["native/**", "feltkit/**", "shared/**", "scripts/**", "e2e/**", "package*.json", ".github/workflows/ios.yml"]
+    paths: ["native/**", "feltkit/**", "shared/**", "scripts/**", "e2e/**", "package*.json", ".feltkit/**", ".github/workflows/ios.yml"]
 concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
+env:
+  APP: .feltkit/native/build/sim/Build/Products/Release-iphonesimulator/BECOME.app
+  MAESTRO_CLI_NO_ANALYTICS: "1"
 jobs:
   simulator:
     runs-on: macos-26
     timeout-minutes: 60
+    env: { FELTKIT_URL: "http://localhost:3000" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 26 }
       - run: npm ci
-      - run: xcodebuild -version && xcrun simctl list devices available | grep iPhone
       - run: node scripts/ios.mjs --prebuild
+      - uses: actions/cache@v4
+        id: native
+        with:
+          path: ${{ env.APP }}
+          key: sim-${{ hashFiles('.feltkit/native/ios/**', '.feltkit/native/package-lock.json', 'native/host/app.config.js', 'native/native.json') }}
       - name: Build Release for the Simulator
+        if: steps.native.outputs.cache-hit != 'true'
         run: |
           cd .feltkit/native/ios && pod install
           set -o pipefail
-          xcodebuild -workspace BECOME.xcworkspace -scheme BECOME -configuration Release -sdk iphonesimulator \
+          xcodebuild -workspace BECOME.xcworkspace -scheme BECOME -configuration Release -sdk iphonesimulator ARCHS=arm64 \
             -destination "generic/platform=iOS Simulator" -derivedDataPath ../build/sim CODE_SIGN_IDENTITY=- build > ../sim.log 2>&1 || { grep -E "error:|error " ../sim.log | head -40; tail -40 ../sim.log; exit 1; }
+      - name: Put today's JavaScript in the cached build
+        if: steps.native.outputs.cache-hit == 'true'
+        run: |
+          APP="$PWD/$APP"; cd .feltkit/native
+          npx expo export:embed --platform ios --dev false --reset-cache --bytecode true --entry-file index.ts --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
+          codesign --force --sign - --preserve-metadata=entitlements "$APP"
+      - uses: actions/upload-artifact@v4
+        with: { name: simulator, path: "${{ env.APP }}" }
+      - name: A voice for the microphone, a server for the account
+        run: |
+          (npm run dev > dev.log 2>&1 &)
+          (curl -fsSL https://get.maestro.mobile.dev | bash > maestro.log 2>&1) &
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install blackhole-2ch switchaudio-osx > brew.log 2>&1 || tail -5 brew.log
+          sudo killall coreaudiod || true
+          sleep 2
+          SwitchAudioSource -a || true
+          SwitchAudioSource -t input -s "BlackHole 2ch" || true
+          SwitchAudioSource -t output -s "BlackHole 2ch" || true
+          say -o voice.aiff "I take a slow breath in. I let it go. I ask one more question before I decide. I can be calm and still be clear."
+          (while true; do afplay voice.aiff; sleep 1; done > /dev/null 2>&1 &)
+          wait
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:3000/ && echo server up || tail -20 dev.log
+      - name: The whole journey
+        run: |
+          export PATH="$PATH:$HOME/.maestro/bin"
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const all=Object.values(d).flat().filter(x=>/^iPhone 1[67] Pro Max/.test(x.name));console.log(all.at(-1).udid)')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          mkdir -p shots
+          (xcrun simctl spawn "$ID" log stream --level error --predicate 'process == "BECOME"' > app.log 2>&1 &)
+          cd shots && maestro --device "$ID" test --debug-output ../maestro ../e2e/journey.yaml
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: simulator, path: ".feltkit/native/build/sim/Build/Products/Release-iphonesimulator/BECOME.app", if-no-files-found: ignore }
+        with:
+          name: journey
+          if-no-files-found: ignore
+          path: |
+            shots
+            maestro
+            *.log

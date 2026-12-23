@@ -1,0 +1,4 @@
+# Six seconds of real time, for recording and listening.
+appId: company.boundry.become
+---
+- repeat: { times: 3, commands: [ { extendedWaitUntil: { visible: { text: Never on screen }, timeout: 2000, optional: true } } ] }

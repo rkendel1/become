@@ -11,7 +11,7 @@
     "build": "node scripts/legal.mjs && feltkit build",
     "start": "feltkit start",
     "test": "feltkit test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && cd .feltkit/native && tsc -p tsconfig.check.json --noEmit",
     "ambience": "tsx scripts/ambience.mjs",
     "legal": "node scripts/legal.mjs",
     "codegen": "feltkit codegen",

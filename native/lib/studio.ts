@@ -73,3 +73,11 @@ export async function produce(takes: Take[], mix: Mix, progress: (done: number) 
   finally { for (const s of sources) s.close(); background?.close(); }
 }
 export { AudioModule };
+
+/** One take for each paragraph in order when it was recorded that way, otherwise the latest reading of the whole. */
+export function chooseTakes(takes: Take[]) {
+  const whole = takes.find((t) => t.paragraph === null), latest = new Map<number, Take>();
+  for (const t of takes) if (t.paragraph !== null && !latest.has(t.paragraph)) latest.set(t.paragraph, t);
+  const pieces = [...latest.values()].sort((a, b) => a.paragraph! - b.paragraph!);
+  return whole && (!pieces.length || whole.created > Math.max(...pieces.map((p) => p.created))) ? [whole] : pieces;
+}

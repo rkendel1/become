@@ -25,7 +25,7 @@ export const MODES: Record<Mode, { name: string; line: string; ask?: string; hin
 };
 export const MINUTES = [3, 5, 10, 15] as const;
 
-export interface Script extends Doc { title: string; identityId: string | null; mode: Mode; minutes: number; body: string }
+export interface Script extends Doc { title: string; identityId: string | null; mode: Mode; minutes: number; body: string; /** What it was written for, and how many drafts were tried. */ context?: string; drafts?: number }
 /** An earlier text of a script, kept when it is replaced. */
 export interface Version extends Doc { scriptId: string; body: string }
 

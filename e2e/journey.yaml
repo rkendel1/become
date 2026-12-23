@@ -1,0 +1,119 @@
+# The whole product, once through, on a Simulator: identity, script, voice, mix, listening, routine, reflection,
+# account, restart, deletion.
+appId: company.boundry.become
+---
+- launchApp: { clearState: true, clearKeychain: true, permissions: { microphone: allow, notifications: allow } }
+- extendedWaitUntil: { visible: { id: first-identity }, timeout: 60000 }
+- takeScreenshot: 01-welcome
+- tapOn: { id: first-identity }
+- tapOn: { id: identity-name }
+- inputText: The calm leader
+- tapOn: { id: identity-description }
+- inputText: I am someone who leads with calm and says what is true.
+- takeScreenshot: 02-who
+- tapOn: { id: identity-next }
+- tapOn: { id: chip-Calm }
+- tapOn: { id: chip-Curious }
+- takeScreenshot: 03-qualities
+- tapOn: { id: identity-next }
+- tapOn: { id: identity-behaviors }
+- inputText: I ask one more question before I decide
+- tapOn: { id: identity-next }
+- tapOn: { id: identity-challenges }
+- inputText: When I feel rushed, I slow my first sentence down
+- tapOn: { id: identity-next }
+- tapOn: { id: identity-next }
+- tapOn: { id: identity-next }
+- tapOn: { id: identity-next }
+- assertVisible: { id: identity-title }
+- takeScreenshot: 04-identity
+- tapOn: { id: write-script }
+- takeScreenshot: 05-new-script
+- tapOn: { id: draft }
+- assertVisible: { id: script-body }
+- takeScreenshot: 06-script
+- tapOn: { id: record }
+- assertVisible: { id: start-recording }
+- takeScreenshot: 07-record
+- tapOn: { id: start-recording }
+- extendedWaitUntil: { visible: { id: timer }, timeout: 15000 }
+- tapOn: { id: pause }
+- assertVisible: { text: Resume }
+- takeScreenshot: 08-paused
+- tapOn: { id: pause }
+- runFlow: { file: wait.yaml }
+- takeScreenshot: 09-recording
+- tapOn: { id: finish }
+- extendedWaitUntil: { visible: { id: keep }, timeout: 20000 }
+- takeScreenshot: 10-review
+- tapOn: { id: keep }
+- extendedWaitUntil: { visible: { id: make-recording }, timeout: 20000 }
+- takeScreenshot: 11-mix
+- tapOn: { id: chip-shore }
+- tapOn: { id: make-recording }
+- extendedWaitUntil: { visible: { id: player-title }, timeout: 60000 }
+- assertVisible: { text: Pause }
+- takeScreenshot: 12-player
+- runFlow: { file: wait.yaml }
+- tapOn: { id: player-options }
+- takeScreenshot: 13-player-options
+- tapOn: { id: close-player }
+- tapOn: Listen
+- takeScreenshot: 14-listen
+- tapOn: Studio
+- takeScreenshot: 15-studio
+- tapOn: Identities
+- takeScreenshot: 16-identities
+- tapOn: Home
+- scrollUntilVisible: { element: { id: reflect }, direction: DOWN }
+- tapOn: { id: reflect }
+- tapOn: { id: reflect-where }
+- inputText: I waited before answering in the planning meeting.
+- takeScreenshot: 17-reflect
+- tapOn: { id: save-reflection }
+- scrollUntilVisible: { element: { text: "Set a time to listen.*" }, direction: UP }
+- tapOn: { text: "Set a time to listen.*" }
+- takeScreenshot: 18-routine
+- tapOn: { id: save-routine }
+- scrollUntilVisible: { element: { id: settings }, direction: UP }
+- takeScreenshot: 19-home
+- tapOn: { id: settings }
+- takeScreenshot: 20-settings
+- tapOn: { id: privacy }
+- assertVisible: { id: legal-privacy }
+- takeScreenshot: 21-privacy
+- back
+- tapOn: { id: terms }
+- assertVisible: { id: legal-terms }
+- back
+# Everything is still there after the app is killed.
+- stopApp
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 30000 }
+- tapOn: { id: settings }
+# The account: made, restored after an erase, deleted.
+- tapOn: { id: account }
+- tapOn: { id: create-account }
+- extendedWaitUntil: { visible: { id: recovery-code }, timeout: 20000 }
+- assertVisible: { text: "Your account is ready.*" }
+- copyTextFrom: { id: recovery-code }
+- takeScreenshot: 22-account
+- evalScript: "${output.code = maestro.copiedText}"
+- scrollUntilVisible: { element: { id: delete-account }, direction: DOWN }
+- tapOn: { id: delete-account }
+- takeScreenshot: 23-delete-account
+- tapOn: { text: Delete account, index: 1 }
+- extendedWaitUntil: { visible: { text: "Your account was deleted.*" }, timeout: 20000 }
+- takeScreenshot: 24-account-deleted
+# The code no longer opens anything.
+- tapOn: { id: have-code }
+- tapOn: { id: recovery-input }
+- inputText: "${output.code}"
+- tapOn: { id: restore }
+- extendedWaitUntil: { visible: { text: "There is no account.*" }, timeout: 20000 }
+- back
+- scrollUntilVisible: { element: { id: erase }, direction: DOWN }
+- tapOn: { id: erase }
+- tapOn: { text: Delete everything, index: 1 }
+- extendedWaitUntil: { visible: { id: first-identity }, timeout: 20000 }
+- takeScreenshot: 25-erased

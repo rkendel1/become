@@ -26,9 +26,11 @@ export async function openStore() {
   for (const item of audio().list()) if (item instanceof File && !used.has(item.name)) item.delete();
   return store;
 }
-/** FeltDB would not open its files. They are kept, under another name, and the app begins again empty. */
+/** FeltDB would not open its files. They and the audio are kept, under another name, and the app begins again empty. */
 export function setDamagedAside() {
-  if (root().exists) root().moveSync(new Directory(Paths.document, `become-damaged-${Date.now()}`));
+  const aside = new Directory(Paths.document, `become-damaged-${Date.now()}`);
+  aside.create();
+  for (const folder of [root(), audio()]) if (folder.exists) folder.moveSync(new Directory(aside, folder.name));
 }
 /** The store. Screens render only once it is open (App.tsx). */
 export function db() { if (!store) throw new Error("The store is not open."); return store; }
