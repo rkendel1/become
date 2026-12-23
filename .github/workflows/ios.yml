@@ -44,9 +44,9 @@ jobs:
           APP="$PWD/$APP"; cd .feltkit/native
           npx expo export:embed --platform ios --dev false --reset-cache --bytecode true --entry-file index.ts --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
           codesign --force --sign - --preserve-metadata=entitlements "$APP"
-      - run: ditto -c -k --keepParent "$APP" BECOME-simulator.zip
+      - run: ditto -c -k --keepParent "$APP" BECOME-simulator.zip && git rev-parse HEAD > built-from.txt
       - uses: actions/upload-artifact@v4
-        with: { name: simulator, path: BECOME-simulator.zip }
+        with: { name: simulator, path: "BECOME-simulator.zip\nbuilt-from.txt" }
   simulator:
     needs: build
     strategy:
@@ -128,6 +128,6 @@ jobs:
           set -o pipefail
           xcodebuild -workspace BECOME.xcworkspace -scheme BECOME -configuration Release -destination "generic/platform=iOS" \
             -archivePath ../build/BECOME.xcarchive CODE_SIGNING_ALLOWED=NO archive > ../archive.log 2>&1 || { grep -E "error:|error " ../archive.log | head -40; tail -40 ../archive.log; exit 1; }
-          cd ../build && ditto -c -k --keepParent BECOME.xcarchive BECOME.xcarchive.zip && du -sh BECOME.xcarchive*
+          cd ../build && ditto -c -k --keepParent BECOME.xcarchive BECOME.xcarchive.zip && git rev-parse HEAD > built-from.txt && du -sh BECOME.xcarchive*
       - uses: actions/upload-artifact@v4
-        with: { name: archive, path: .feltkit/native/build/BECOME.xcarchive.zip }
+        with: { name: archive, path: ".feltkit/native/build/BECOME.xcarchive.zip\n.feltkit/native/build/built-from.txt" }
