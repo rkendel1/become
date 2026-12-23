@@ -637,7 +637,7 @@ TICKET LEDGER
 
 Updated 2026-12-23. “Verified” means it was seen working in the running app on an iOS 26 Simulator, or proven by an automated test. Nothing here has run on a physical iPhone yet.
 
-Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/` flows and `e2e/large-text.yaml` · **T** `tests/` (28 tests). J, D and L all passed in [this run](https://github.com/rkendel1/become/actions/runs/51260580904).
+Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/` flows and `e2e/large-text.yaml` · **T** `tests/` (28 tests). J, D and L all passed in [this run](https://github.com/rkendel1/become/actions/runs/51266755129).
 
 | Ticket | Status | Where | Evidence, and what is missing |
 | --- | --- | --- | --- |
