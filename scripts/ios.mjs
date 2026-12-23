@@ -27,7 +27,7 @@ const feltkit = (...args) => run(join(root, "node_modules", ".bin", "feltkit"), 
 const expo = (...args) => run(join(host, "node_modules", ".bin", "expo"), args, host);
 
 feltkit("build", "ios", "--prepare", ...passed.filter((f) => f !== "--compile"));
-copyFileSync(join(root, "native", "host", "app.config.js"), join(host, "app.config.js"));
+for (const file of ["app.config.js", "babel.config.js"]) copyFileSync(join(root, "native", "host", file), join(host, file));
 if (flags.includes("--metro")) expo("start");
 else {
   feltkit("build", "ios", ...passed);

@@ -22,6 +22,7 @@
   },
   "include": [
     "feltkit",
+    "shared",
     "tests",
     "vite.config.ts"
   ]

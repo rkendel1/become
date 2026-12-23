@@ -22,7 +22,6 @@ module.exports = ({ config }) => ({
       enableBackgroundRecording: false,
     }],
     ["expo-splash-screen", { image: `${native}/assets/splash.png`, imageWidth: 140, backgroundColor: "#F1EFEA", dark: { image: `${native}/assets/splash-dark.png`, backgroundColor: "#1B1D1C" } }],
-    "expo-sqlite",
     "expo-sharing",
     "expo-asset",
     "@react-native-community/datetimepicker",

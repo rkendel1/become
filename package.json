@@ -12,6 +12,7 @@
     "start": "feltkit start",
     "test": "feltkit test",
     "typecheck": "tsc --noEmit",
+    "ambience": "tsx scripts/ambience.mjs",
     "legal": "node scripts/legal.mjs",
     "codegen": "feltkit codegen",
     "inspect": "feltkit inspect",
@@ -23,6 +24,7 @@
     "ios:metro": "node scripts/ios.mjs --metro"
   },
   "dependencies": {
+    "@feltdb/core": "0.27.0",
     "@feltdb/feltkit": "0.6.13",
     "@noble/ciphers": "2.0.1",
     "@noble/hashes": "2.0.1"
