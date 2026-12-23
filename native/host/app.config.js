@@ -20,8 +20,8 @@ module.exports = ({ config }) => ({
     ...config.ios,
     supportsTablet: false,
     infoPlist: withoutAssumedAnswer(config.ios?.infoPlist),
-    // Only with the optional account: its identifier, and the encrypted text.
-    privacyManifests: { NSPrivacyTracking: false, NSPrivacyTrackingDomains: [], NSPrivacyCollectedDataTypes: [collected("NSPrivacyCollectedDataTypeUserID"), collected("NSPrivacyCollectedDataTypeOtherUserContent")] },
+    // Only a build with a server has the optional account, and collects its identifier and encrypted text.
+    privacyManifests: { NSPrivacyTracking: false, NSPrivacyTrackingDomains: [], NSPrivacyCollectedDataTypes: process.env.EXPO_PUBLIC_FELTKIT_URL ? [collected("NSPrivacyCollectedDataTypeUserID"), collected("NSPrivacyCollectedDataTypeOtherUserContent")] : [] },
   },
   plugins: [
     ...(config.plugins ?? []),

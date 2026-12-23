@@ -9,6 +9,7 @@
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "company.boundry.become",
+      "appleTeamId": "8MVGQ35VMF",
       "buildNumber": "10000",
       "supportsTablet": true,
       "infoPlist": {

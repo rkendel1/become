@@ -83,6 +83,6 @@ export function Account(_: Props<"Account">) {
 }
 
 export function Legal({ route }: Props<"Legal">) {
-  const page = route.params.page, doc = { privacy: PRIVACY, terms: TERMS, support: SUPPORT }[page], text = (t: string) => t.split(/(https:\/\/[^\s,]*[^\s,.])/).map((part, i) => (i % 2 ? <Text key={i} tone="moss" accessibilityRole="link" onPress={() => void Linking.openURL(part)}>{part.replace("https://", "")}</Text> : part));
+  const page = route.params.page, doc = { privacy: PRIVACY, terms: TERMS, support: SUPPORT }[page], text = (t: string) => t.split(/(https:\/\/[^\s,]*[^\s,.]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/).map((part, i) => (i % 2 ? <Text key={i} tone="moss" accessibilityRole="link" onPress={() => void Linking.openURL(part.startsWith("https:") ? part : `mailto:${part}`)}>{part.replace("https://", "")}</Text> : part));
   return <Screen><Text testID={`legal-${page}`} size="title">{doc.title}</Text><Text size="small" tone="soft">{`Updated ${doc.updated}`}</Text><Text>{text(doc.intro)}</Text>{doc.sections.map((s) => <View key={s.heading} style={{ gap: 8, marginTop: 10 }}><Text size="heading">{s.heading}</Text>{s.text.map((t) => <Text key={t} tone="soft">{text(t)}</Text>)}</View>)}{INSTANCE ? <Button kind="quiet" title="Open on the web" onPress={() => Linking.openURL(`${INSTANCE.replace(/\/$/, "")}/${page}.html`)} /> : null}</Screen>;
 }

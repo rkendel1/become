@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { PRIVACY, SUPPORT, TERMS } from "../shared/legal.ts";
 const out = join(import.meta.dirname, "..", "public");
 const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-const text = (t) => esc(t).replace(/https:\/\/[^\s,]*[^\s,.]/g, (u) => `<a href="${u}">${u.replace("https://", "")}</a>`);
+const text = (t) => esc(t).replace(/https:\/\/[^\s,]*[^\s,.]|[\w.+-]+@[\w-]+(\.[\w-]+)+/g, (u) => `<a href="${u.startsWith("https:") ? u : `mailto:${u}`}">${u.replace("https://", "")}</a>`);
 const page = (title, body) => `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>:root{color-scheme:light dark;--bg:#F1EFEA;--ink:#1F2322;--soft:#5B605C;--moss:#47614F}@media(prefers-color-scheme:dark){:root{--bg:#1B1D1C;--ink:#EDEAE3;--soft:#B4B5AE;--moss:#A3BCA8}}

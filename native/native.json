@@ -1,6 +1,7 @@
 {
   "name": "BECOME",
   "bundleIdentifier": "company.boundry.become",
+  "appleTeamId": "8MVGQ35VMF",
   "scheme": "become",
   "offline": true,
   "dependencies": {

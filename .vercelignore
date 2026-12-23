@@ -1,0 +1,12 @@
+# The website is the landing, privacy, terms and support pages. Upload only what builds them.
+/*
+!/index.html
+!/public
+!/scripts
+/scripts/*
+!/scripts/legal.mjs
+!/shared
+/shared/*
+!/shared/legal.ts
+!/package.json
+!/vercel.json
