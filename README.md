@@ -33,6 +33,14 @@ npm run build:ios    # generate, typecheck and bundle, on any OS
 
 Every push builds the app and runs the journey on a Simulator (`.github/workflows/ios.yml`).
 
+## The iOS builds
+
+`builds/ios/` holds the Release app for the Simulator and the device archive, both made by the workflow from the commit named in `built-from.txt`. The archive is unsigned, so it cannot be installed or uploaded as it is, and it was made without a server address, so it has no account. `docs/app-store.md` has the steps for the signed one.
+
+```bash
+ditto -x -k builds/ios/BECOME-1.0.0-simulator.app.zip . && xcrun simctl install booted BECOME.app && xcrun simctl launch booted company.boundry.become
+```
+
 ## How it holds together
 
 - **Where things live.** One FeltDB in the app's Documents folder holds all words and records; audio files sit beside it. Every change is one FeltDB transaction, and a screen shows it only once it is committed. FeltDB journals each commit, so closing the app at any moment loses nothing confirmed. iOS gives JavaScript no `fsync`, so a sudden power loss can cost the last moment's change.

@@ -17,6 +17,7 @@ export const PRIVACY: Document = {
     { heading: "The optional backup account", text: [
       "You can create an account to back up your words: identities, scripts, their earlier versions, and reflections. Recordings, routines and listening history are never included.",
       "No name, email address or phone number is asked for. The app makes a recovery code and keeps it in your iPhone’s Keychain. Before anything is sent, your words are encrypted with a key made from that code. We receive the encrypted text, an identifier derived from your code, and the times the account was created and last saved. We do not receive the code, so we cannot read your backup or recover it for you.",
+      "When it opens, the app checks whether our server can be reached, even if you have no account. That request carries none of your words and nothing about what you do in the app.",
       "Like any server, ours sees the network address a request comes from while it is answering it. We do not use it to identify or follow you.",
     ] },
     { heading: "What we do not do", text: ["No advertising. No analytics or tracking software. No selling or sharing of personal information."] },

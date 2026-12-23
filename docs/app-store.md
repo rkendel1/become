@@ -88,6 +88,7 @@ Audio data is *not* collected: recordings never leave the phone except when the 
 
 ## Known limitations
 
+- FeltKit's native host contacts the server when the app opens, account or not, and retries every 15 seconds while it cannot. It sends no content; the privacy policy says so.
 - iPhone only, portrait, English only.
 - Recordings are not in the account backup. iCloud and computer backups of the iPhone include them.
 - A finished recording is a WAV file, about 4 MB a minute.
