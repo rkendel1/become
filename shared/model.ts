@@ -73,7 +73,16 @@ export interface Session extends Doc {
 export interface Playlist extends Doc { name: string; sessionIds: string[] }
 export interface Play extends Doc { sessionId: string; seconds: number; completed: boolean }
 export interface Routine extends Doc { name: string; sessionId: string | null; /** 1 = Sunday … 7 = Saturday, as iOS counts. */ days: number[]; hour: number; minute: number; enabled: boolean; notificationIds: string[] }
-export interface Reflection extends Doc { identityId: string | null; sessionId: string | null; answers: Partial<Record<QuestionId, string>> }
+export type ExerciseId = "rehearsal" | "confidence" | "introduction" | "conversation" | "leadership" | "commitment";
+/** One time in front of the mirror. There is never a picture or a video; sound only when the person asked to record. */
+export interface Practice extends Doc {
+  exercise: ExerciseId; title: string; identityId: string | null; scriptId: string | null;
+  seconds: number;
+  file: string | null;
+  /** Seconds with a voice in them, and words a minute when that can be measured (shared/mirror.ts). Null without sound. */
+  spoken: number | null; pace: number | null; peaks: number[];
+}
+export interface Reflection extends Doc { identityId: string | null; sessionId: string | null; practiceId?: string | null; answers: Partial<Record<QuestionId, string>> }
 
 export const QUESTIONS = [
   { id: "where", text: "Where did I show this quality today?" },
@@ -84,9 +93,9 @@ export const QUESTIONS = [
 ] as const;
 export type QuestionId = (typeof QUESTIONS)[number]["id"];
 
-export interface Kinds { identity: Identity; script: Script; version: Version; take: Take; session: Session; playlist: Playlist; play: Play; routine: Routine; reflection: Reflection }
+export interface Kinds { identity: Identity; script: Script; version: Version; take: Take; session: Session; playlist: Playlist; play: Play; routine: Routine; reflection: Reflection; practice: Practice }
 export type Kind = keyof Kinds;
-export const KINDS: Kind[] = ["identity", "script", "version", "take", "session", "playlist", "play", "routine", "reflection"];
+export const KINDS: Kind[] = ["identity", "script", "version", "take", "session", "playlist", "play", "routine", "reflection", "practice"];
 /** What a backup carries: words, never anything about audio. */
 export const TEXT_KINDS: Kind[] = ["identity", "script", "version", "reflection"];
 

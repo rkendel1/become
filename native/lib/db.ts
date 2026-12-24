@@ -14,6 +14,8 @@ const audio = () => new Directory(Paths.document, "audio");
 export const audioFile = (name: string) => new File(audio(), name);
 /** Where a recording is written while it is being made. */
 export const DRAFT_PREFIX = "recording-";
+/** The same, in front of the mirror. One left behind by a closed app was never kept, so it goes when the app opens. */
+export const PRACTICE_PREFIX = "practice-";
 export const newId = () => Crypto.randomUUID();
 export const random = (length: number) => Crypto.getRandomBytes(length);
 
@@ -26,6 +28,7 @@ export async function openStore() {
   store = await Store.open(state, { id: newId });
   const used = store.files();
   for (const item of audio().list()) if (item instanceof File && !used.has(item.name)) item.delete();
+  discardPractice();
   return store;
 }
 /** FeltDB would not open its files. They and the audio are kept, under another name, and the app begins again empty. */
@@ -47,9 +50,10 @@ export async function remove(kind: Kind, id: string, options?: { withContents?: 
 /** Recordings that were under way when the app was closed. */
 export const unfinished = () => Paths.document.list().filter((f): f is File => f instanceof File && f.name.startsWith(DRAFT_PREFIX) && f.name.endsWith(".wav") && f.size > 40_000);
 export function discardUnfinished() { for (const f of Paths.document.list()) if (f instanceof File && f.name.startsWith(DRAFT_PREFIX)) f.delete(); }
+export function discardPractice() { for (const f of Paths.document.list()) if (f instanceof File && f.name.startsWith(PRACTICE_PREFIX)) f.delete(); }
 
 export async function eraseEverything() {
-  discardUnfinished();
+  discardUnfinished(); discardPractice();
   await db().erase();
   if (audio().exists) audio().delete();
   audio().create({ intermediates: true, idempotent: true });

@@ -133,6 +133,7 @@ export class Store {
         for (const s of this.list("script")) if (s.identityId === id) { if (options.withContents) dropScript(s.id); else batch.put("script", { ...s, identityId: null }); }
         for (const s of this.list("session")) if (s.identityId === id && !gone.has(`session/${s.id}`)) batch.put("session", { ...s, identityId: null });
         for (const r of this.list("reflection")) if (r.identityId === id) drop("reflection", r.id);
+        if (options.withContents) for (const p of this.list("practice")) if (p.identityId === id) drop("practice", p.id);
         drop("identity", id);
       } else drop(kind, id);
       // Whatever still points at a recording that is going stops pointing at it.
@@ -140,7 +141,9 @@ export class Store {
       for (const p of this.list("play")) if (lost(p.sessionId)) drop("play", p.id);
       for (const p of this.list("playlist")) if (p.sessionIds.some(lost)) batch.put("playlist", { ...p, sessionIds: p.sessionIds.filter((s) => !lost(s)) });
       for (const r of this.list("routine")) if (lost(r.sessionId)) batch.put("routine", { ...r, sessionId: null });
-      for (const r of this.list("reflection")) if (lost(r.sessionId) && !gone.has(`reflection/${r.id}`)) batch.put("reflection", { ...r, sessionId: null });
+      const missing = (k: Kind, i: string | null | undefined) => Boolean(i) && gone.has(`${k}/${i}`);
+      for (const r of this.list("reflection")) if (!gone.has(`reflection/${r.id}`) && (lost(r.sessionId) || missing("practice", r.practiceId))) batch.put("reflection", { ...r, sessionId: lost(r.sessionId) ? null : r.sessionId, ...(missing("practice", r.practiceId) ? { practiceId: null } : {}) });
+      for (const p of this.list("practice")) if (!gone.has(`practice/${p.id}`) && (missing("identity", p.identityId) || missing("script", p.scriptId))) batch.put("practice", { ...p, identityId: missing("identity", p.identityId) ? null : p.identityId, scriptId: missing("script", p.scriptId) ? null : p.scriptId });
       return [...found];
     });
     // Deleted words also leave the files on disk, not only the lists on screen.
@@ -155,8 +158,8 @@ export class Store {
     this.#changed([]);
   }
 
-  /** Every file a take or recording refers to. */
-  files() { return new Set([...this.list("take"), ...this.list("session")].map((d) => d.file)); }
+  /** Every file a take, a recording or a practice refers to. */
+  files() { return new Set([...this.list("take"), ...this.list("session"), ...this.list("practice")].flatMap((d) => (d.file ? [d.file] : []))); }
 
   /** Everything, gone: FeltDB's files are deleted, not emptied. */
   async erase() {

@@ -9,15 +9,16 @@ export const PRIVACY: Document = {
   intro: "BECOME works on your iPhone, without an account. It does not send your words or your voice to us.",
   sections: [
     { heading: "What stays on your iPhone", text: [
-      "Your identities, scripts, reflections, routines, listening history, voice recordings and finished audio are stored in the app’s own folder on your iPhone. BECOME does not upload them, and it does not send your words to any artificial intelligence service. Drafts are written by the app itself, on your iPhone.",
+      "Your identities, scripts, reflections, routines, listening history, mirror practice, voice recordings and finished audio are stored in the app’s own folder on your iPhone. BECOME does not upload them, and it does not send your words to any artificial intelligence service. Drafts are written by the app itself, on your iPhone.",
       "Like other apps, this folder is protected by iOS and is part of the device backups you make with iCloud or a computer, if you have turned those on. Apple’s terms apply to those backups.",
     ] },
-    { heading: "The microphone", text: ["BECOME uses the microphone only on the recording screen, after you press Record. It stops recording when you leave the app."] },
+    { heading: "The microphone", text: ["BECOME uses the microphone only when you record: on the recording screen after you press Record, and in Mirror if you turn on recording. It stops recording when you leave the app."] },
+    { heading: "The camera", text: ["Mirror shows you the front camera while it is open, and only then. BECOME takes no picture and no video, does not analyze your face, and keeps nothing the camera sees. Sound is recorded in Mirror only if you turn that on before you begin."] },
     { heading: "Notifications", text: ["If you turn on a routine, iOS shows its reminders. They are scheduled on your iPhone. Nothing about them is sent to us."] },
     { heading: "What we do not do", text: ["No account. No advertising. No analytics or tracking software. No selling or sharing of personal information."] },
     { heading: "Our website and your messages", text: ["Our website uses no cookies and no analytics. It is hosted by Vercel, which sees the network address of a visitor in order to deliver the page.", "If you write to us, we receive your email address and what you wrote, and use them to answer you."] },
     { heading: "Deleting your information", text: [
-      "In the app you can delete any recording, script, identity or reflection, or everything at once under Settings › Delete everything. Deleting the app also removes what it stored on your iPhone.",
+      "In the app you can delete any recording, script, identity, practice or reflection, or everything at once under Settings › Delete everything. Deleting the app also removes what it stored on your iPhone.",
       "Device backups, and copies you exported or shared, are yours to delete.",
     ] },
     { heading: "Taking your information with you", text: ["Settings › Export my words gives you a file you can read, with everything you have written. Any finished recording can be shared as an ordinary audio file."] },

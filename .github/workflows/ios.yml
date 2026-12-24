@@ -51,7 +51,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: { part: [journey, listing] }
+      matrix: { part: [journey, listing, mirror, details] }
     name: ${{ matrix.part }}
     runs-on: macos-26
     timeout-minutes: 45
@@ -66,6 +66,7 @@ jobs:
         run: |
           ditto -x -k BECOME-simulator.zip .
           ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const all=Object.values(d).flat().filter(x=>/^iPhone 1[67] Pro Max/.test(x.name));console.log(all.at(-1).udid)')
+          if [ "${{ matrix.part }}" = details ]; then ID=$(xcrun simctl create Small com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation); fi
           HOMEBREW_NO_AUTO_UPDATE=1 brew install blackhole-2ch switchaudio-osx > brew.log 2>&1 || tail -5 brew.log
           sudo killall coreaudiod || true
           sleep 2
@@ -100,6 +101,16 @@ jobs:
           xcrun simctl ui booted content_size accessibility-extra-large
           maestro test --test-output-dir shots e2e/large-text.yaml || FAILED=1
           exit ${FAILED:-0}
+      - name: Mirror
+        if: matrix.part == 'mirror'
+        run: |
+          npx tsx listing/seed.mts "$(xcrun simctl get_app_container booted company.boundry.become data)/Documents"
+          maestro test --test-output-dir shots e2e/mirror.yaml
+      - name: One thing at a time, on a small iPhone
+        if: matrix.part == 'details'
+        run: |
+          npx tsx listing/seed.mts "$(xcrun simctl get_app_container booted company.boundry.become data)/Documents"
+          maestro test --test-output-dir shots e2e/details.yaml
       - if: always()
         run: mkdir -p crashes && cp ~/Library/Logs/DiagnosticReports/BECOME*.ips crashes/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4

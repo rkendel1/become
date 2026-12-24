@@ -59,6 +59,7 @@ export function Home() {
         {sessions.length ? <Section title="Recent recordings" action="All" onAction={() => n.navigate("Tabs", { screen: "Listen" })}><Group>{sessions.slice(0, 3).map((s) => <SessionRow key={s.id} session={s} />)}</Group></Section> : null}
         {identities.length ? <Section title="Make something"><Group>
           <Row testID="new-script" icon="square.and.pencil" title="New script" onPress={() => n.navigate("NewScript", { identityId: focus?.id ?? null })} />
+          <Row testID="mirror" icon="person.crop.square" title="Practice in the mirror" detail="Say it to yourself, out loud" onPress={() => n.navigate("Mirror", { identityId: focus?.id ?? null })} />
           <Row testID="reflect" icon="text.quote" title="Reflect on today" detail={listened ? `You listened on ${listened} of the last 7 days` : undefined} onPress={() => n.navigate("Reflect", { identityId: focus?.id ?? null })} />
           <Row icon="person.badge.plus" title="New identity" onPress={() => n.navigate("EditIdentity", {})} />
         </Group></Section> : null}

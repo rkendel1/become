@@ -1,0 +1,82 @@
+# Mirror Mode. A Simulator has no camera, so this shows it working without one; the picture itself needs an iPhone.
+# Needs listing/seed.mts first.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false, permissions: { camera: allow, microphone: allow } }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- scrollUntilVisible: { element: { id: mirror }, direction: DOWN, centerElement: true }
+- tapOn: { id: mirror }
+- assertVisible: { id: exercise-rehearsal }
+- takeScreenshot: mirror-1-choose
+# Read aloud and recorded, one paragraph at a time by hand.
+- scrollUntilVisible: { element: { id: mirror-sound }, direction: DOWN, centerElement: true }
+- tapOn: { id: mirror-sound }
+- takeScreenshot: mirror-2-sound
+- tapOn: { id: open-mirror }
+- tapOn: { text: Allow, optional: true }
+- extendedWaitUntil: { visible: { id: no-camera }, timeout: 20000 }
+- takeScreenshot: mirror-3-ready
+- tapOn: { id: mirror-settings }
+- tapOn: { id: chip-36 }
+- takeScreenshot: mirror-4-settings
+- tapOn: { id: mirror-settings-done }
+- tapOn: { id: mirror-start }
+- tapOn: { text: Allow, optional: true }
+- extendedWaitUntil: { visible: { text: "Recording sound.*" }, timeout: 15000 }
+- runFlow: { file: wait.yaml }
+- takeScreenshot: mirror-5-scrolling
+- tapOn: { id: mirror-pause }
+- assertVisible: { text: "Paused.*" }
+- tapOn: { id: mirror-pause }
+- assertVisible: { text: "Recording sound.*" }
+- tapOn: { id: mirror-settings }
+- tapOn: { id: chip-steps }
+- tapOn: { id: chip-0 }
+- tapOn: { id: mirror-settings-done }
+- assertVisible: { text: "1 of .*" }
+- tapOn: { id: mirror-next }
+- assertVisible: { text: "2 of .*" }
+- tapOn: { id: mirror-back }
+- assertVisible: { text: "1 of .*" }
+- takeScreenshot: mirror-6-steps
+- runFlow: { file: wait.yaml }
+- tapOn: { id: mirror-finish }
+- extendedWaitUntil: { visible: { id: practice-title }, timeout: 20000 }
+- assertVisible: { text: Speaking.* }
+- assertNotVisible: { text: "No voice was heard" }
+- tapOn: { id: practice-play }
+- waitForAnimationToEnd: { timeout: 1500 }
+- takeScreenshot: mirror-7-practice
+- tapOn: { id: practice-reflect }
+- tapOn: { id: reflect-where }
+- inputText: I looked up, and did not hurry.
+- tapOn: { id: save-reflection }
+- assertVisible: { text: Your reflection.* }
+# In their own words, turning by itself, without sound, and then not kept.
+- tapOn: { id: practice-again }
+- scrollUntilVisible: { element: { id: exercise-conversation }, direction: UP }
+- tapOn: { id: exercise-conversation }
+- tapOn: { id: mirror-about }
+- inputText: the missed deadline
+- pressKey: Enter
+- tapOn: { id: open-mirror }
+- assertVisible: { text: ".*the missed deadline.*" }
+- tapOn: { id: mirror-settings }
+- tapOn: { id: chip-150 }
+- tapOn: { id: mirror-settings-done }
+- tapOn: { id: mirror-start }
+- extendedWaitUntil: { visible: { text: "2 of .*" }, timeout: 30000 }
+- takeScreenshot: mirror-8-own-words
+- tapOn: { id: mirror-close }
+- tapOn: { text: Leave, index: 0 }
+- extendedWaitUntil: { visible: { id: open-mirror }, timeout: 10000 }
+# Kept once, and gone when deleted.
+- scrollUntilVisible: { element: { text: Earlier }, direction: DOWN }
+- scrollUntilVisible: { element: { id: practice-row }, direction: DOWN }
+- takeScreenshot: mirror-9-earlier
+- tapOn: { id: practice-row }
+- scrollUntilVisible: { element: { id: practice-delete }, direction: DOWN }
+- tapOn: { id: practice-delete }
+- tapOn: { text: Delete, index: 0 }
+- extendedWaitUntil: { visible: { id: open-mirror }, timeout: 10000 }
+- assertNotVisible: { id: practice-row }

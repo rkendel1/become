@@ -1,0 +1,81 @@
+# Changing and deleting one thing at a time, sharing, and the sleep timer: what the journey does not reach.
+# Run on a small iPhone. Needs listing/seed.mts first.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- takeScreenshot: small-home
+# The sleep timer stops the recording by itself, five minutes on.
+- tapOn: Listen
+- tapOn: { text: "Before a hard conversation.*", index: 0 }
+- extendedWaitUntil: { visible: { id: player-title }, timeout: 20000 }
+- takeScreenshot: small-player
+- scrollUntilVisible: { element: { id: player-options }, direction: DOWN }
+- tapOn: { id: player-options }
+- scrollUntilVisible: { element: { id: chip-5 }, direction: DOWN }
+- tapOn: { id: chip-5 }
+- scrollUntilVisible: { element: { id: play-pause }, direction: UP }
+- assertVisible: { text: Pause }
+- extendedWaitUntil: { visible: { text: Play }, timeout: 330000 }
+- takeScreenshot: small-slept
+- scrollUntilVisible: { element: { id: close-player }, direction: UP }
+- tapOn: { id: close-player }
+# An identity: changed, still changed after a restart, and deleted without its scripts.
+- tapOn: Identities
+- tapOn: { text: "The patient parent.*" }
+- scrollUntilVisible: { element: { id: edit-0 }, direction: DOWN, centerElement: true }
+- tapOn: { id: edit-0 }
+- tapOn: { id: identity-name }
+- eraseText: 40
+- inputText: The listening parent
+- takeScreenshot: small-edit
+- tapOn: { id: identity-finish }
+- extendedWaitUntil: { visible: { id: identity-title, text: The listening parent }, timeout: 10000 }
+- stopApp
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 30000 }
+- tapOn: Identities
+- tapOn: { text: "The listening parent.*" }
+- scrollUntilVisible: { element: { id: delete-identity }, direction: DOWN, centerElement: true }
+- tapOn: { id: delete-identity }
+- tapOn: { text: Delete, index: 0 }
+- waitForAnimationToEnd
+- assertNotVisible: { text: "The listening parent.*" }
+- tapOn: Studio
+- scrollUntilVisible: { element: { text: "After a long day.*" }, direction: DOWN }
+# A script: rewritten, and its earlier words put back.
+- scrollUntilVisible: { element: { text: "One thing at a time.*" }, direction: UP }
+- tapOn: { text: "One thing at a time.*" }
+- scrollUntilVisible: { element: { id: redraft }, direction: DOWN, speed: 70 }
+- tapOn: { id: redraft }
+- scrollUntilVisible: { element: { id: versions }, direction: DOWN, speed: 70 }
+- tapOn: { id: versions }
+- tapOn: { id: version-0 }
+- takeScreenshot: small-versions
+- scrollUntilVisible: { element: { id: use-version }, direction: DOWN }
+- tapOn: { id: use-version }
+- extendedWaitUntil: { visible: { id: script-title }, timeout: 10000 }
+- scrollUntilVisible: { element: { text: ".*2 kept.*" }, direction: DOWN, speed: 70 }
+- tapOn: { id: BackButton }
+# Words and sound, handed to the iPhone's share sheet.
+- tapOn: Home
+- scrollUntilVisible: { element: { id: settings }, direction: UP }
+- tapOn: { id: settings }
+- scrollUntilVisible: { element: { id: export }, direction: DOWN }
+- tapOn: { id: export }
+- extendedWaitUntil: { visible: { text: "BECOME, my words.*" }, timeout: 20000 }
+- takeScreenshot: small-export
+- tapOn: { text: "Close|Cancel|Done" }
+# A reflection: changed, then deleted.
+- scrollUntilVisible: { element: { id: reflections }, direction: UP }
+- tapOn: { id: reflections }
+- tapOn: { text: ".*The calm leader.*" }
+- tapOn: { id: reflect-challenge }
+- inputText: Being interrupted.
+- tapOn: { id: save-reflection }
+- tapOn: { text: ".*The calm leader.*" }
+- assertVisible: { text: "Being interrupted." }
+- scrollUntilVisible: { element: { id: delete-reflection }, direction: DOWN }
+- tapOn: { id: delete-reflection }
+- tapOn: { text: Delete, index: 0 }
+- extendedWaitUntil: { visible: { text: "Nothing written yet.*" }, timeout: 10000 }

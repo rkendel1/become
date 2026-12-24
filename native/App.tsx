@@ -18,6 +18,7 @@ import { EditIdentity, IdentityDetail } from "./screens/identity";
 import { NewScript, Script, Versions } from "./screens/script";
 import { Mix, Record, Take } from "./screens/studio";
 import { History, Player, Playlist, Recording, Routine, Routines } from "./screens/listen";
+import { Mirror, Mirroring, Practice } from "./screens/mirror";
 import { Account, Legal, Reflect, Reflections, Settings } from "./screens/you";
 
 const Stack = createNativeStackNavigator<Routes>();
@@ -57,6 +58,9 @@ function Shell() {
         <Stack.Screen name="Routine" component={Routine} options={{ title: "Routine" }} />
         <Stack.Screen name="Reflect" component={Reflect} options={{ title: "Reflect" }} />
         <Stack.Screen name="Reflections" component={Reflections} options={{ title: "Reflections" }} />
+        <Stack.Screen name="Mirror" component={Mirror} options={{ title: "Mirror" }} />
+        <Stack.Screen name="Mirroring" component={Mirroring} options={{ headerShown: false, presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />
+        <Stack.Screen name="Practice" component={Practice} options={{ title: "Practice" }} />
         <Stack.Screen name="Settings" component={Settings} options={{ title: "Settings" }} />
         <Stack.Screen name="Account" component={Account} options={{ title: "Account" }} />
         <Stack.Screen name="Legal" component={Legal} />

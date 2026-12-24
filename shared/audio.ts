@@ -62,7 +62,15 @@ function shape(energy: number[]) {
   const levels = energy.map(Math.sqrt), sorted = [...levels].sort((a, b) => a - b), high = sorted.at(-1) || 1, low = Math.min(sorted[Math.floor(sorted.length * 0.05)]!, high * 0.6);
   return levels.map((l) => Math.round((0.06 + 0.94 * Math.max(0, (l - low) / (high - low))) * 100) / 100);
 }
-export interface Levels { peaks: number[]; gain: number; peak: number; verdict: "good" | "quiet" | "loud" | "silent" }
+/** Windows that hold speech: clearly above both the room and a tenth of the voice, with pauses under 0.6 s counted in. */
+function voiced(windows: number[]) {
+  const sorted = [...windows].sort((a, b) => a - b), at = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0;
+  const voice = at(0.9), floor = Math.max(0.004, voice * 0.1, Math.min(at(0.05) * 2.5, voice * 0.5));
+  let count = 0, last = -Infinity;
+  windows.forEach((w, i) => { if (w < floor) return; const gap = i - last - 1; count += 1 + (gap > 0 && gap < 12 ? gap : 0); last = i; });
+  return count;
+}
+export interface Levels { peaks: number[]; gain: number; peak: number; verdict: "good" | "quiet" | "loud" | "silent"; /** Seconds with a voice in them, short breaths included. */ spoken: number }
 /** The shape of a recording, and the gain that brings its speech to a comfortable level without clipping. */
 export async function listen(source: Source, wav: Wav, bars = 96): Promise<Levels> {
   const total = wav.bytes / 2, windows: number[] = [], heights = new Array<number>(bars).fill(0);
@@ -77,10 +85,12 @@ export async function listen(source: Source, wav: Wav, bars = 96): Promise<Level
     }
     await rest();
   }
+  const spoken = voiced(windows) * (1600 / wav.rate);
   // The loud half of the windows is speech; the rest is breath and room.
   const speech = windows.sort((a, b) => b - a)[Math.floor(windows.length * 0.2)] ?? 0;
   return {
     peak,
+    spoken,
     peaks: shape(heights),
     gain: peak < 0.002 ? 1 : Math.max(0.3, Math.min(6, 0.13 / Math.max(speech, 1e-4), 0.9 / peak)),
     verdict: peak < 0.004 ? "silent" : peak >= 0.995 ? "loud" : speech < 0.012 ? "quiet" : "good",
