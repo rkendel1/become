@@ -112,8 +112,11 @@ jobs:
         run: |
           DATA="$(xcrun simctl get_app_container booted company.boundry.become data)/Documents"
           npx tsx listing/seed.mts "$DATA" pro
+          # The flow ends by deleting the voice; keep what it said along the way, and list what is left on the phone.
+          mkdir -p sound; ls "$DATA/audio" > before.txt
+          (while true; do rsync -a --ignore-existing --exclude-from=before.txt "$DATA/audio/" sound/; sleep 3; done > /dev/null 2>&1 &)
           maestro test --test-output-dir shots e2e/voice.yaml || FAILED=1
-          mkdir -p sound && cp "$DATA"/audio/* sound/ && ls -la sound "$DATA"
+          ls "$DATA/audio" > after.txt; diff before.txt after.txt && ! ls "$DATA" | grep practice- || FAILED=1
           exit ${FAILED:-0}
       - name: One thing at a time, on a small iPhone
         if: matrix.part == 'details'
