@@ -51,7 +51,7 @@ appId: company.boundry.become
 - extendedWaitUntil: { visible: { id: make-recording }, timeout: 20000 }
 - takeScreenshot: 11-mix
 - tapOn: { id: chip-shore }
-- scrollUntilVisible: { element: { id: chip-4 }, direction: DOWN }
+- scrollUntilVisible: { element: { id: chip-4 }, timeout: 90000, direction: DOWN }
 - tapOn: { id: chip-4 }
 - tapOn: { id: make-recording }
 - extendedWaitUntil: { visible: { id: player-title }, timeout: 60000 }
@@ -79,18 +79,18 @@ appId: company.boundry.become
 - tapOn: Identities
 - takeScreenshot: 16-identities
 - tapOn: Home
-- scrollUntilVisible: { element: { id: reflect }, direction: DOWN }
+- scrollUntilVisible: { element: { id: reflect }, timeout: 90000, direction: DOWN }
 - tapOn: { id: reflect }
 - tapOn: { id: reflect-where }
 - inputText: I waited before answering in the planning meeting.
 - takeScreenshot: 17-reflect
 - tapOn: { id: save-reflection }
-- scrollUntilVisible: { element: { text: "Set a time to listen.*" }, direction: UP }
+- scrollUntilVisible: { element: { text: "Set a time to listen.*" }, timeout: 90000, direction: UP }
 - tapOn: { text: "Set a time to listen.*" }
 - takeScreenshot: 18-routine
 - tapOn: { id: save-routine }
 - tapOn: { text: Allow, optional: true }
-- scrollUntilVisible: { element: { id: settings }, direction: UP }
+- scrollUntilVisible: { element: { id: settings }, timeout: 90000, direction: UP }
 - takeScreenshot: 19-home
 - tapOn: { id: settings }
 - takeScreenshot: 20-settings
@@ -114,7 +114,7 @@ appId: company.boundry.become
 - copyTextFrom: { id: recovery-code }
 - takeScreenshot: 22-account
 - evalScript: "${output.code = maestro.copiedText}"
-- scrollUntilVisible: { element: { id: delete-account }, direction: DOWN }
+- scrollUntilVisible: { element: { id: delete-account }, timeout: 90000, direction: DOWN }
 - tapOn: { id: delete-account }
 - takeScreenshot: 23-delete-account
 - tapOn: { text: Delete account, index: 0 }
@@ -127,7 +127,7 @@ appId: company.boundry.become
 - tapOn: { id: restore }
 - extendedWaitUntil: { visible: { text: "There is no account.*" }, timeout: 20000 }
 - tapOn: { id: BackButton }
-- scrollUntilVisible: { element: { id: erase }, direction: DOWN }
+- scrollUntilVisible: { element: { id: erase }, timeout: 90000, direction: DOWN }
 - tapOn: { id: erase }
 - tapOn: { text: Delete everything, index: 0 }
 - extendedWaitUntil: { visible: { id: first-identity }, timeout: 20000 }

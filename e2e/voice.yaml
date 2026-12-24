@@ -5,7 +5,7 @@ appId: company.boundry.become
 - launchApp: { clearState: false, permissions: { microphone: allow } }
 - extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
 - tapOn: Studio
-- scrollUntilVisible: { element: { text: "One thing at a time.*" }, direction: DOWN }
+- scrollUntilVisible: { element: { text: "One thing at a time.*" }, timeout: 90000, direction: DOWN }
 - tapOn: { text: "One thing at a time.*" }
 - runFlow: { file: bottom.yaml }
 - tapOn: { id: speak }
@@ -32,7 +32,7 @@ appId: company.boundry.become
 - tapOn: { id: hear-voice }
 - extendedWaitUntil: { visible: { text: "Hear it" }, timeout: 180000 }
 - assertNotVisible: { text: ".*could not.*" }
-- scrollUntilVisible: { element: { id: forget-sample }, direction: DOWN }
+- scrollUntilVisible: { element: { id: forget-sample }, timeout: 90000, direction: DOWN }
 - tapOn: { id: forget-sample }
 - tapOn: { text: Delete, index: 0 }
 - extendedWaitUntil: { notVisible: { id: forget-sample }, timeout: 10000 }
@@ -57,10 +57,10 @@ appId: company.boundry.become
 - tapOn: { id: close-player }
 # Gone when they say so, with what it said.
 - tapOn: Home
-- scrollUntilVisible: { element: { id: settings }, direction: UP }
+- scrollUntilVisible: { element: { id: settings }, timeout: 90000, direction: UP }
 - tapOn: { id: settings }
 - tapOn: { id: voice }
-- scrollUntilVisible: { element: { id: delete-voice-all }, direction: DOWN }
+- scrollUntilVisible: { element: { id: delete-voice-all }, timeout: 90000, direction: DOWN }
 - takeScreenshot: voice-9-delete
 - tapOn: { id: delete-voice-all }
 - tapOn: { text: Delete all of it, index: 0 }

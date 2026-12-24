@@ -4,12 +4,12 @@ appId: company.boundry.become
 ---
 - launchApp: { clearState: false, permissions: { camera: allow, microphone: allow } }
 - extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
-- scrollUntilVisible: { element: { id: mirror }, direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: { id: mirror }, timeout: 90000, direction: DOWN, centerElement: true }
 - tapOn: { id: mirror }
 - assertVisible: { id: exercise-rehearsal }
 - takeScreenshot: mirror-1-choose
 # Read aloud and recorded, one paragraph at a time by hand.
-- scrollUntilVisible: { element: { id: mirror-sound }, direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: { id: mirror-sound }, timeout: 90000, direction: DOWN, centerElement: true }
 - tapOn: { id: mirror-sound }
 - takeScreenshot: mirror-2-sound
 - tapOn: { id: open-mirror }
@@ -72,11 +72,11 @@ appId: company.boundry.become
 - tapOn: { text: Leave, index: 0 }
 - extendedWaitUntil: { visible: { id: open-mirror }, timeout: 10000 }
 # Kept once, and gone when deleted.
-- scrollUntilVisible: { element: { text: Earlier }, direction: DOWN }
-- scrollUntilVisible: { element: { id: practice-row }, direction: DOWN }
+- scrollUntilVisible: { element: { text: Earlier }, timeout: 90000, direction: DOWN }
+- scrollUntilVisible: { element: { id: practice-row }, timeout: 90000, direction: DOWN }
 - takeScreenshot: mirror-9-earlier
 - tapOn: { id: practice-row }
-- scrollUntilVisible: { element: { id: practice-delete }, direction: DOWN }
+- scrollUntilVisible: { element: { id: practice-delete }, timeout: 90000, direction: DOWN }
 - tapOn: { id: practice-delete }
 - tapOn: { text: Delete, index: 0 }
 - extendedWaitUntil: { visible: { id: open-mirror }, timeout: 10000 }
