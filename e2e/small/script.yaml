@@ -15,7 +15,7 @@ appId: company.boundry.become
 - takeScreenshot: small-versions
 - scrollUntilVisible: { element: { id: use-version }, timeout: 90000, direction: DOWN }
 - tapOn: { id: use-version }
-- extendedWaitUntil: { visible: { id: script-title }, timeout: 10000 }
+- extendedWaitUntil: { visible: { id: record }, timeout: 10000 }
 - runFlow: { file: ../bottom.yaml }
 - assertVisible: { text: ".*2 kept.*" }
 - tapOn: { id: BackButton }

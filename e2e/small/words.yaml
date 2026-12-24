@@ -11,7 +11,7 @@ appId: company.boundry.become
 - tapOn: { id: export }
 - extendedWaitUntil: { visible: { text: "BECOME, my words.*" }, timeout: 20000 }
 - takeScreenshot: small-export
-- tapOn: { point: "50%, 25%" } # outside the sheet, which closes it
+- tapOn: { point: "50%, 6%" } # the title, outside the sheet, which closes it
 - extendedWaitUntil: { notVisible: { text: "BECOME, my words.*" }, timeout: 10000 }
 # A reflection: changed, then deleted.
 - scrollUntilVisible: { element: { id: reflections }, timeout: 90000, direction: UP }
