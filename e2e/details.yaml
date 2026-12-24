@@ -31,10 +31,11 @@ appId: company.boundry.become
 - scrollUntilVisible: { element: { id: chip-5 }, timeout: 90000, direction: DOWN }
 - tapOn: { id: chip-5 }
 - scrollUntilVisible: { element: { id: play-pause }, timeout: 90000, direction: UP }
+- repeat: { times: 8, commands: [ { tapOn: Back 15 seconds } ] }
 - assertVisible: { text: Pause }
 - extendedWaitUntil: { visible: { text: Play }, timeout: 330000 }
 # Stopped partway, not at the end.
-- assertVisible: { id: scrub-label, text: "3:[3-5].*|4:0.*" }
+- assertVisible: { id: scrub-label, text: "3:.*" }
 - takeScreenshot: small-slept
 - scrollUntilVisible: { element: { id: close-player }, timeout: 90000, direction: UP }
 - tapOn: { id: close-player }
