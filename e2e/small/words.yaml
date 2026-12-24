@@ -1,0 +1,27 @@
+# Words and sound, handed to the iPhone's share sheet.
+# On a small iPhone. Needs listing/seed.mts first.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- tapOn: Home
+- scrollUntilVisible: { element: { id: settings }, timeout: 90000, direction: UP }
+- tapOn: { id: settings }
+- scrollUntilVisible: { element: { id: export }, timeout: 90000, direction: DOWN }
+- tapOn: { id: export }
+- extendedWaitUntil: { visible: { text: "BECOME, my words.*" }, timeout: 20000 }
+- takeScreenshot: small-export
+- tapOn: { text: "Close|Cancel|Done" }
+# A reflection: changed, then deleted.
+- scrollUntilVisible: { element: { id: reflections }, timeout: 90000, direction: UP }
+- tapOn: { id: reflections }
+- tapOn: { text: ".*The calm leader.*" }
+- tapOn: { id: reflect-challenge }
+- inputText: Being interrupted.
+- tapOn: { id: save-reflection }
+- tapOn: { text: ".*The calm leader.*" }
+- assertVisible: { text: "Being interrupted." }
+- scrollUntilVisible: { element: { id: delete-reflection }, timeout: 90000, direction: DOWN }
+- tapOn: { id: delete-reflection }
+- tapOn: { text: Delete, index: 0 }
+- extendedWaitUntil: { visible: { text: "Nothing written yet.*" }, timeout: 10000 }

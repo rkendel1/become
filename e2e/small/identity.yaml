@@ -1,0 +1,30 @@
+# An identity: changed, still changed after a restart, and deleted without its scripts.
+# On a small iPhone. Needs listing/seed.mts first.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- tapOn: Identities
+- tapOn: { text: "The patient parent.*" }
+- scrollUntilVisible: { element: { id: edit-0 }, timeout: 90000, direction: DOWN, centerElement: true }
+- tapOn: { id: edit-0 }
+- tapOn: { id: identity-name }
+- eraseText: 40
+- inputText: The listening parent
+- takeScreenshot: small-edit
+- tapOn: { id: identity-next }
+- extendedWaitUntil: { visible: { id: edit-0 }, timeout: 10000 }
+- repeat: { times: 3, commands: [ { swipe: { direction: DOWN, duration: 200 } } ] }
+- extendedWaitUntil: { visible: { id: identity-title, text: The listening parent }, timeout: 10000 }
+- stopApp
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 30000 }
+- tapOn: Identities
+- tapOn: { text: "The listening parent.*" }
+- scrollUntilVisible: { element: { id: delete-identity }, timeout: 90000, direction: DOWN, centerElement: true }
+- tapOn: { id: delete-identity }
+- tapOn: { text: Delete, index: 0 }
+- waitForAnimationToEnd
+- assertNotVisible: { text: "The listening parent.*" }
+- tapOn: Studio
+- scrollUntilVisible: { element: { text: "After a long day.*" }, timeout: 90000, direction: DOWN }

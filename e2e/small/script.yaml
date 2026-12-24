@@ -1,0 +1,21 @@
+# A script: rewritten, and its earlier words put back.
+# On a small iPhone. Needs listing/seed.mts first.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- tapOn: Studio
+- scrollUntilVisible: { element: { text: "One thing at a time.*" }, timeout: 90000, direction: UP }
+- tapOn: { text: "One thing at a time.*" }
+- runFlow: { file: ../bottom.yaml }
+- tapOn: { id: redraft }
+- runFlow: { file: ../bottom.yaml }
+- tapOn: { id: versions }
+- tapOn: { id: version-0 }
+- takeScreenshot: small-versions
+- scrollUntilVisible: { element: { id: use-version }, timeout: 90000, direction: DOWN }
+- tapOn: { id: use-version }
+- extendedWaitUntil: { visible: { id: script-title }, timeout: 10000 }
+- runFlow: { file: ../bottom.yaml }
+- assertVisible: { text: ".*2 kept.*" }
+- tapOn: { id: BackButton }

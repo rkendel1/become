@@ -118,11 +118,12 @@ jobs:
           maestro test --test-output-dir shots e2e/voice.yaml || FAILED=1
           ls "$DATA/audio" > after.txt; diff before.txt after.txt && ! ls "$DATA" | grep practice- || FAILED=1
           exit ${FAILED:-0}
-      - name: One thing at a time, on a small iPhone
+      - name: Smaller things, on a small iPhone
         if: matrix.part == 'details'
         run: |
           npx tsx listing/seed.mts "$(xcrun simctl get_app_container booted company.boundry.become data)/Documents"
-          maestro test --test-output-dir shots e2e/details.yaml
+          for flow in e2e/small/*.yaml; do maestro test --test-output-dir shots "$flow" || FAILED=1; done
+          exit ${FAILED:-0}
       - if: always()
         run: mkdir -p crashes && cp ~/Library/Logs/DiagnosticReports/BECOME*.ips crashes/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,25 @@
+# The sleep timer stops the recording by itself, five minutes on. Played slowly, it would last longer than that.
+# On a small iPhone. Needs listing/seed.mts first.
+appId: company.boundry.become
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- tapOn: Listen
+- tapOn: { text: "Before a hard conversation.*", index: 0 }
+- extendedWaitUntil: { visible: { id: player-title }, timeout: 20000 }
+- takeScreenshot: small-player
+- scrollUntilVisible: { element: { id: player-options }, timeout: 90000, direction: DOWN }
+- tapOn: { id: player-options }
+- scrollUntilVisible: { element: { id: chip-0.75 }, timeout: 90000, direction: DOWN }
+- tapOn: { id: chip-0.75 }
+- scrollUntilVisible: { element: { id: chip-5 }, timeout: 90000, direction: DOWN }
+- tapOn: { id: chip-5 }
+- scrollUntilVisible: { element: { id: play-pause }, timeout: 90000, direction: UP }
+- repeat: { times: 8, commands: [ { tapOn: Back 15 seconds } ] }
+- assertVisible: { text: Pause }
+- extendedWaitUntil: { visible: { text: Play }, timeout: 330000 }
+# Stopped partway, not at the end.
+- assertVisible: { id: scrub-label, text: "3:.*" }
+- takeScreenshot: small-slept
+- scrollUntilVisible: { element: { id: close-player }, timeout: 90000, direction: UP }
+- tapOn: { id: close-player }

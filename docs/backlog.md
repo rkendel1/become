@@ -635,7 +635,7 @@ That way we can keep moving toward submission without losing the larger product 
 
 TICKET LEDGER
 
-Updated 2026-12-23. “Verified” means it was seen working in the running app on an iOS 26 Simulator, or proven by an automated test. Nothing here has run on a physical iPhone yet.
+Updated 2026-12-24. “Verified” means it was seen working in the running app on an iOS 26 Simulator, or proven by an automated test. Nothing here has run on a physical iPhone yet.
 
 Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/` flows and `e2e/large-text.yaml` · **T** `tests/` (28 tests). J, D and L all passed in [this run](https://github.com/rkendel1/become/actions/runs/51266755129).
 
@@ -661,6 +661,17 @@ Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/
 | BE-024 QA | In progress | `e2e/`, `tests/` | The full journey passes on a Simulator. Missing: a physical iPhone |
 | BE-025 Distribution build | Done by the owner | `native/native.json` | Reported by the owner: signed and submitted. Not checked from here |
 | BE-026 Submission | Submitted by the owner | `docs/app-store.md` | Reported by the owner. Apple’s decision is not known here |
-| BE-030 onward | Not started | | After 1.0 |
+| BE-030 Subscriptions | In progress | `shared/plans.ts`, `native/lib/plans.ts` | T: which plan someone has, from what the App Store reports: ended, refunded, grace, two at once, a change to come. Every purchase is Apple's, through StoreKit 2. Missing: products in App Store Connect, then buying, restoring and cancelling with a sandbox account on an iPhone |
+| BE-031 Paywall | In progress | `native/screens/plans.tsx` | X: opens from a locked exercise, shows no price it was not given, and offers nothing to buy then. Missing: seen with real prices |
+| BE-032 Usage and cost | In progress | `shared/plans.ts`, `native/lib/voice.ts` | Speech is made on the phone, so use costs nobody anything. T: the free 60 seconds. It is checked where the voice speaks, not only on the screen. Missing: running out seen on screen |
+| BE-040 Voice provider | Verified | `shared/speech.ts` | The model runs behind one small interface. The same code runs on the phone (V) and in Node (T) |
+| BE-041 Voice onboarding | Verified | `native/screens/voice.tsx`, `shared/voice.ts` | V: nothing records before they agree; sample, check, learn. T: poor samples are refused |
+| BE-042 Voice generation | Verified | `native/lib/voice.ts` | V: a 16-paragraph script said, one paragraph said again in another style, mixed and played. Eight passages and the mix from one run were checked with a speech recognizer (nearly every word right) and a speaker model (0.42 to 0.70 alike; an unrelated voice 0.17). Missing: speed, memory and likeness on an iPhone |
+| BE-043 Voice privacy | Verified | `native/screens/voice.tsx`, `shared/store.ts` | V: sample deleted, then the voice with all it said; the phone's folder is then as it was before. T: deleting only the voice keeps its passages marked |
+| BE-050 Mirror | In progress | `native/screens/mirror.tsx` | M: everything but the picture, since a Simulator has no camera. Missing: the camera on an iPhone |
+| BE-051 Guided exercises | Verified | `shared/mirror.ts` | M, T |
+| BE-052 Teleprompter | Verified | `native/screens/mirror.tsx` | M: scrolling, by paragraph, size, speed, pause |
+| BE-053 Speaking practice | Verified | `native/screens/mirror.tsx` | M: sound recorded, time speaking, playback, reflection, practiced again, deleted |
+| BE-060 onward | Not started | | P2 |
 
 Watch: once, in an early Simulator run, a typed name was saved as its first letter only. The cause was not found. Fields now also save what they show when they are left, and it did not recur in 13 later tries, 10 of them on a busy machine.
