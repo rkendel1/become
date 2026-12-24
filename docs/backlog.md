@@ -637,23 +637,23 @@ TICKET LEDGER
 
 Updated 2026-12-24. “Verified” means it was seen working in the running app on an iOS 26 Simulator, or proven by an automated test. Nothing here has run on a physical iPhone yet.
 
-Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/` flows and `e2e/large-text.yaml` · **T** `tests/` (28 tests). J, D and L all passed in [this run](https://github.com/rkendel1/become/actions/runs/51266755129).
+Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/` flows and `e2e/large-text.yaml` · **S** `e2e/small/` on a small iPhone · **V** `e2e/voice.yaml` · **M** `e2e/mirror.yaml` · **T** `tests/` (43 tests, including the real speech model). J, D, L, S, V and M all passed in [this run](https://github.com/rkendel1/become/actions/runs/51659556830). The unsigned device archive was last built in [this one](https://github.com/rkendel1/become/actions/runs/51643955978); two small fixes to the app’s code came after it.
 
 | Ticket | Status | Where | Evidence, and what is missing |
 | --- | --- | --- | --- |
 | BE-001 Audit | Verified | `README.md` | The Simulator build and an unsigned device archive both compile |
-| BE-002 Scope freeze | Verified | this file | No Phase 3+ work has been started |
-| BE-003 Design system | In progress | `native/ui/` | L: light, dark, very large text. Missing: a VoiceOver pass, smaller iPhones |
+| BE-002 Scope freeze | Verified | this file | No Phase 3+ work was started before 1.0 was submitted |
+| BE-003 Design system | In progress | `native/ui/` | L: light, dark, very large text. S: a small iPhone. Missing: a VoiceOver pass |
 | BE-010 First launch | Verified | `native/screens/tabs.tsx` | J: no account, no permission until it is needed |
-| BE-011 Identities | In progress | `native/screens/identity.tsx` | J: create, relaunch. T: edit and delete in the store. Missing: edit and delete through the screens |
+| BE-011 Identities | Verified | `native/screens/identity.tsx` | J: create, relaunch. S: renamed, kept after a restart, deleted without its scripts |
 | BE-012 Guided creation | Verified | `native/screens/identity.tsx` | J: answered and skipped questions |
-| BE-013 Scripts | In progress | `native/screens/script.tsx`, `shared/compose.ts` | J: draft. D: write your own. T: all modes and lengths. Drafts are assembled on the phone; there is no AI. Missing: earlier versions through the screens |
+| BE-013 Scripts | Verified | `native/screens/script.tsx`, `shared/compose.ts` | J: draft. D: write your own. T: all modes and lengths. Drafts are assembled on the phone; there is no AI. S: a different draft, and an earlier version put back |
 | BE-014 Recording | In progress | `native/lib/studio.ts` | J: record, pause, resume, review. D: microphone refused. T: cut-off files. Missing: a phone call or real interruption |
 | BE-015 Production | Verified | `shared/audio.ts` | J: mix. T: length, levels, fades, loops. The sounds are original |
-| BE-016 Listening | In progress | `native/lib/player.ts` | J: playback continues while locked. Missing: lock-screen buttons, sleep timer running out, headphones |
+| BE-016 Listening | In progress | `native/lib/player.ts` | J: playback continues while locked. S: the sleep timer stops partway through. Missing: lock-screen buttons, headphones |
 | BE-017 Routines | In progress | `shared/routines.ts`, `native/lib/reminders.ts` | J: create. T: schedule. Missing: a reminder seen arriving |
-| BE-018 Reflection | In progress | `native/screens/you.tsx` | J: write. Missing: edit and delete through the screens |
-| BE-019 Privacy and data | In progress | `shared/store.ts`, `shared/export.ts` | J: delete account, delete everything. T: deleted words are gone from the files. Missing: export through the share sheet |
+| BE-018 Reflection | Verified | `native/screens/you.tsx` | J: write. S: edit and delete |
+| BE-019 Privacy and data | Verified | `shared/store.ts`, `shared/export.ts` | J: delete account, delete everything. T: deleted words are gone from the files. S: export reaches the share sheet |
 | BE-020 Branding | Verified | `native/assets/`, `native/native.json` | Icon, name and bundle ID are in the build |
 | BE-021 Metadata | In progress | `docs/app-store.md` | Written. The URLs need a deployed server; the policy and terms need a legal name and review |
 | BE-022 Compliance | In progress | `native/host/app.config.js` | Answers written. The encryption answer is the owner’s |
@@ -662,7 +662,7 @@ Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/
 | BE-025 Distribution build | Done by the owner | `native/native.json` | Reported by the owner: signed and submitted. Not checked from here |
 | BE-026 Submission | Submitted by the owner | `docs/app-store.md` | Reported by the owner. Apple’s decision is not known here |
 | BE-030 Subscriptions | In progress | `shared/plans.ts`, `native/lib/plans.ts` | T: which plan someone has, from what the App Store reports: ended, refunded, grace, two at once, a change to come. Every purchase is Apple's, through StoreKit 2. Missing: products in App Store Connect, then buying, restoring and cancelling with a sandbox account on an iPhone |
-| BE-031 Paywall | In progress | `native/screens/plans.tsx` | X: opens from a locked exercise, shows no price it was not given, and offers nothing to buy then. Missing: seen with real prices |
+| BE-031 Paywall | In progress | `native/screens/plans.tsx` | S, M: opens from a locked exercise, shows no price it was not given, and offers nothing to buy then. Missing: seen with real prices |
 | BE-032 Usage and cost | In progress | `shared/plans.ts`, `native/lib/voice.ts` | Speech is made on the phone, so use costs nobody anything. T: the free 60 seconds. It is checked where the voice speaks, not only on the screen. Missing: running out seen on screen |
 | BE-040 Voice provider | Verified | `shared/speech.ts` | The model runs behind one small interface. The same code runs on the phone (V) and in Node (T) |
 | BE-041 Voice onboarding | Verified | `native/screens/voice.tsx`, `shared/voice.ts` | V: nothing records before they agree; sample, check, learn. T: poor samples are refused |
