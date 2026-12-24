@@ -19,18 +19,22 @@ appId: company.boundry.become
 - tapOn: { id: BackButton }
 - extendedWaitUntil: { visible: { id: open-mirror }, timeout: 10000 }
 - tapOn: { id: BackButton }
-# The sleep timer stops the recording by itself, five minutes on.
+# The sleep timer stops the recording by itself, five minutes on. Played slowly, it would last longer than that.
 - tapOn: Listen
 - tapOn: { text: "Before a hard conversation.*", index: 0 }
 - extendedWaitUntil: { visible: { id: player-title }, timeout: 20000 }
 - takeScreenshot: small-player
 - scrollUntilVisible: { element: { id: player-options }, direction: DOWN }
 - tapOn: { id: player-options }
+- scrollUntilVisible: { element: { id: chip-0.75 }, direction: DOWN }
+- tapOn: { id: chip-0.75 }
 - scrollUntilVisible: { element: { id: chip-5 }, direction: DOWN }
 - tapOn: { id: chip-5 }
 - scrollUntilVisible: { element: { id: play-pause }, direction: UP }
 - assertVisible: { text: Pause }
 - extendedWaitUntil: { visible: { text: Play }, timeout: 330000 }
+# Stopped partway, not at the end.
+- assertVisible: { id: scrub-label, text: "3:[3-5].*|4:0.*" }
 - takeScreenshot: small-slept
 - scrollUntilVisible: { element: { id: close-player }, direction: UP }
 - tapOn: { id: close-player }
@@ -43,7 +47,7 @@ appId: company.boundry.become
 - eraseText: 40
 - inputText: The listening parent
 - takeScreenshot: small-edit
-- tapOn: { id: identity-finish }
+- tapOn: { id: identity-next }
 - extendedWaitUntil: { visible: { id: identity-title, text: The listening parent }, timeout: 10000 }
 - stopApp
 - launchApp: { clearState: false }
