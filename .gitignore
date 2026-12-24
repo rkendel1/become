@@ -20,6 +20,8 @@ dist/
 *.app/
 *.log
 /shots/
+# Fetched by scripts/voice-model.mjs.
+/native/assets/voice/
 /maestro/
 /screens/
 .vercel

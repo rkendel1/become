@@ -11,6 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
+import mendOnnxruntime from "../native/host/onnxruntime.cjs";
 
 const root = join(import.meta.dirname, "..");
 const host = join(root, ".feltkit", "native");
@@ -26,10 +27,13 @@ function run(command, args, cwd = root) {
 const feltkit = (...args) => run(join(root, "node_modules", ".bin", "feltkit"), args);
 const expo = (...args) => run(join(host, "node_modules", ".bin", "expo"), args, host);
 
+// The voice model is too big for git. It is fetched once, and checked.
+run(process.execPath, [join(root, "scripts", "voice-model.mjs")]);
 feltkit("build", "ios", "--prepare", ...passed.filter((f) => f !== "--compile"));
 for (const file of ["app.config.js", "babel.config.js"]) copyFileSync(join(root, "native", "host", file), join(host, file));
 if (flags.includes("--metro")) expo("start");
 else {
   feltkit("build", "ios", ...passed);
   if (flags.includes("--prebuild")) expo("prebuild", "--platform", "ios", "--no-install");
+  mendOnnxruntime(host);
 }

@@ -5,6 +5,20 @@ appId: company.boundry.become
 - launchApp: { clearState: false }
 - extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
 - takeScreenshot: small-home
+# Without a plan: what costs money says so first, and nothing can be bought without a price from the App Store.
+- scrollUntilVisible: { element: { id: mirror }, direction: DOWN, centerElement: true }
+- tapOn: { id: mirror }
+- assertVisible: { text: ".*Premium.*" }
+- tapOn: { id: exercise-confidence }
+- extendedWaitUntil: { visible: { id: plans-title }, timeout: 10000 }
+- extendedWaitUntil: { visible: { id: no-price-premium }, timeout: 40000 }
+- assertNotVisible: { id: buy-premium }
+- takeScreenshot: small-plans
+- scrollUntilVisible: { element: { id: restore-purchases }, direction: DOWN }
+- takeScreenshot: small-plans-2
+- tapOn: { id: BackButton }
+- extendedWaitUntil: { visible: { id: open-mirror }, timeout: 10000 }
+- tapOn: { id: BackButton }
 # The sleep timer stops the recording by itself, five minutes on.
 - tapOn: Listen
 - tapOn: { text: "Before a hard conversation.*", index: 0 }

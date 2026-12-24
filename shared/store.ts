@@ -18,6 +18,9 @@ export type New<K extends Kind> = Omit<Kinds[K], keyof Doc>;
 export interface Archive { format: "become/1"; savedAt: number; docs: Array<{ kind: Kind; doc: Doc }> }
 const SETTINGS = "setting";
 
+/** The files one record owns: sound, and what a voice was learned as. */
+const filesOf = (doc: { file?: string | null; model?: string }) => [doc.file, doc.model].filter((f): f is string => Boolean(f));
+
 /** Changes gathered while deciding, committed together or not at all. */
 class Batch {
   operations = new Map<string, Operation>();
@@ -116,9 +119,9 @@ export class Store {
     const files = await this.#change((batch) => {
       const gone = new Set<string>(), found = new Set<string>();
       const drop = (k: Kind, i: string) => {
-        const doc = this.#docs.get(k)!.get(i) as (Doc & { file?: string }) | undefined;
+        const doc = this.#docs.get(k)!.get(i) as (Doc & { file?: string | null; model?: string }) | undefined;
         if (!doc) return;
-        if (doc.file) found.add(doc.file);
+        for (const f of filesOf(doc)) found.add(f);
         gone.add(`${k}/${i}`);
         batch.drop(k, i);
       };
@@ -135,6 +138,12 @@ export class Store {
         for (const r of this.list("reflection")) if (r.identityId === id) drop("reflection", r.id);
         if (options.withContents) for (const p of this.list("practice")) if (p.identityId === id) drop("practice", p.id);
         drop("identity", id);
+      } else if (kind === "voice") {
+        // The voice, and if they ask, everything it ever said.
+        const made = this.list("take").filter((t) => t.madeWith === id);
+        if (options.withContents) { for (const s of this.list("session")) if (s.generated && s.takeIds.some((t) => made.some((m) => m.id === t))) drop("session", s.id); for (const t of made) drop("take", t.id); }
+        else for (const t of made) batch.put("take", { ...t, madeWith: null });
+        drop("voice", id);
       } else drop(kind, id);
       // Whatever still points at a recording that is going stops pointing at it.
       const lost = (session: string | null) => session !== null && gone.has(`session/${session}`);
@@ -159,7 +168,7 @@ export class Store {
   }
 
   /** Every file a take, a recording or a practice refers to. */
-  files() { return new Set([...this.list("take"), ...this.list("session"), ...this.list("practice")].flatMap((d) => (d.file ? [d.file] : []))); }
+  files() { return new Set([...this.list("take"), ...this.list("session"), ...this.list("practice"), ...this.list("voice")].flatMap(filesOf)); }
 
   /** Everything, gone: FeltDB's files are deleted, not emptied. */
   async erase() {

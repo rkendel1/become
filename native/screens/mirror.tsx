@@ -10,6 +10,7 @@ import { clock, type ExerciseId, type Practice as PracticeDoc } from "../../shar
 import { words } from "../../shared/compose";
 import { EXERCISES, pace, SPEEDS, steps, stepSeconds } from "../../shared/mirror";
 import { audioFile, db, discardPractice, PRACTICE_PREFIX, remove, useDoc, useList, useSetting } from "../lib/db";
+import { useAllowed } from "../lib/plans";
 import { pause as pausePlayer } from "../lib/player";
 import { doneRecording, keepPractice, measure, readyToRecord, RECORDING } from "../lib/studio";
 import type { Props } from "../nav";
@@ -22,7 +23,7 @@ const day = (at: number) => new Date(at).toLocaleDateString(undefined, { weekday
 export function Mirror({ navigation, route }: Props<"Mirror">) {
   const identities = useList("identity"), scripts = useList("script").filter((s) => s.body.trim()), practices = useList("practice"), given = scripts.find((s) => s.id === route.params?.scriptId);
   const [exercise, setExercise] = useState<ExerciseId>("rehearsal"), [who, setWho] = useState(identities.find((i) => i.id === (given ? given.identityId : route.params?.identityId))?.id ?? ""), [scriptId, setScript] = useState(given?.id ?? ""), [about, setAbout] = useState(""), [sound, setSound] = useState(false), [opening, setOpening] = useState(false);
-  const chosen = EXERCISES.find((e) => e.id === exercise)!, theirs = scripts.filter((s) => s.id === given?.id || (s.identityId ?? "") === who);
+  const guided = useAllowed("mirror.guided"), chosen = EXERCISES.find((e) => e.id === exercise)!, theirs = scripts.filter((s) => s.id === given?.id || (s.identityId ?? "") === who);
   const open = async () => {
     setOpening(true);
     // Asked here, where the reason is on the screen. A "no" is fine: the words work without the camera.
@@ -33,7 +34,7 @@ export function Mirror({ navigation, route }: Props<"Mirror">) {
   return (
     <Screen footer={<Button testID="open-mirror" icon="person.crop.square" title="Open the mirror" busy={opening} onPress={open} />}>
       <Text size="title">What do you want to practice?</Text>
-      <Group>{EXERCISES.map((e) => <Row key={e.id} testID={`exercise-${e.id}`} chevron={false} selected={e.id === exercise} icon={e.id === exercise ? "checkmark.circle.fill" : "circle"} title={e.name} detail={e.line} onPress={() => { setExercise(e.id); setAbout(""); }} />)}</Group>
+      <Group>{EXERCISES.map((e) => <Row key={e.id} testID={`exercise-${e.id}`} chevron={false} selected={e.id === exercise} icon={e.id === exercise ? "checkmark.circle.fill" : "circle"} title={e.name} detail={e.id === "rehearsal" || guided ? e.line : `${e.line} · Premium`} onPress={() => { if (e.id !== "rehearsal" && !guided) return navigation.navigate("Plans", { feature: "mirror.guided" }); setExercise(e.id); setAbout(""); }} />)}</Group>
       {chosen.ask ? <Field testID="mirror-about" label={chosen.ask} placeholder={chosen.hint} value={about} onChangeText={setAbout} maxLength={140} returnKeyType="done" /> : null}
       {identities.length ? <Section title="As"><Chips label="As" value={who} onChange={(id) => { setWho(id); setScript(""); }} options={[...identities.map((i) => ({ id: i.id, name: i.name })), { id: "", name: "Just me" }]} /></Section> : null}
       {exercise === "rehearsal" && theirs.length ? <Section title="Words"><Group><Row chevron={false} selected={!scriptId} icon={scriptId ? "circle" : "checkmark.circle.fill"} title="A short text" detail="Put together from your answers" onPress={() => setScript("")} />{theirs.map((s) => <Row key={s.id} chevron={false} selected={s.id === scriptId} icon={s.id === scriptId ? "checkmark.circle.fill" : "circle"} title={s.title} onPress={() => setScript(s.id)} />)}</Group></Section> : null}

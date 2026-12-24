@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 60
     env:
       FELTKIT_URL: "http://localhost:3000"
+      # A Simulator has no store: this build takes its plan from the test data. The archive below is built without it.
+      EXPO_PUBLIC_BECOME_TEST_PLANS: "1"
       APP: .feltkit/native/build/sim/Build/Products/Release-iphonesimulator/BECOME.app
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +27,7 @@ jobs:
         id: native
         with:
           path: ${{ env.APP }}
-          key: sim-${{ hashFiles('.feltkit/native/package-lock.json', 'native/host/app.config.js', 'native/native.json', 'native/assets/*.png') }}
+          key: sim-${{ hashFiles('.feltkit/native/package-lock.json', 'native/host/*', 'native/native.json', 'native/assets/*.png') }}
       - name: Build Release for the Simulator
         if: steps.native.outputs.cache-hit != 'true'
         run: |
@@ -51,7 +53,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: { part: [journey, listing, mirror, details] }
+      matrix: { part: [journey, listing, mirror, details, voice] }
     name: ${{ matrix.part }}
     runs-on: macos-26
     timeout-minutes: 45
@@ -104,8 +106,16 @@ jobs:
       - name: Mirror
         if: matrix.part == 'mirror'
         run: |
-          npx tsx listing/seed.mts "$(xcrun simctl get_app_container booted company.boundry.become data)/Documents"
+          npx tsx listing/seed.mts "$(xcrun simctl get_app_container booted company.boundry.become data)/Documents" premium
           maestro test --test-output-dir shots e2e/mirror.yaml
+      - name: The AI voice
+        if: matrix.part == 'voice'
+        run: |
+          DATA="$(xcrun simctl get_app_container booted company.boundry.become data)/Documents"
+          npx tsx listing/seed.mts "$DATA" pro
+          maestro test --test-output-dir shots e2e/voice.yaml || FAILED=1
+          mkdir -p sound && cp "$DATA"/audio/* sound/ && ls -la sound "$DATA"
+          exit ${FAILED:-0}
       - name: One thing at a time, on a small iPhone
         if: matrix.part == 'details'
         run: |
@@ -121,6 +131,7 @@ jobs:
           include-hidden-files: true
           path: |
             shots
+            sound
             crashes
             *.log
   # The device build, unsigned: only an Apple Developer team can sign it. Runs when the commit message says [archive].

@@ -43,6 +43,23 @@ export interface Take extends Doc {
   /** What brings this voice to a comfortable level. */
   gain: number;
   peaks: number[];
+  /** Absent for a recording. For speech an AI voice made: that voice, or null once the voice was deleted. */
+  madeWith?: string | null;
+  /** The words it said, so a paragraph changed since is known to need saying again. */
+  words?: string;
+}
+/** Words said by the person's AI voice, not recorded. Shown wherever it can be heard. */
+export const generated = (take: Pick<Take, "madeWith">) => take.madeWith !== undefined;
+
+/** Someone's own voice, learned on this iPhone from a sample they read aloud. Not in BECOME's backup, and never sent anywhere by it. */
+export interface Voice extends Doc {
+  /** The sample they read, or null when they chose not to keep it. */
+  file: string | null;
+  /** What the model learned from it. */
+  model: string;
+  frames: number;
+  /** When they agreed, and to which words. */
+  agreed: number; statement: string;
 }
 
 export type AmbienceId = "none" | "still" | "air" | "shore" | "rain" | "low";
@@ -68,6 +85,8 @@ export interface Session extends Doc {
   file: string;
   seconds: number;
   peaks: number[];
+  /** Whether any of it was said by the AI voice. */
+  generated?: boolean;
   favorite: boolean;
 }
 export interface Playlist extends Doc { name: string; sessionIds: string[] }
@@ -93,9 +112,9 @@ export const QUESTIONS = [
 ] as const;
 export type QuestionId = (typeof QUESTIONS)[number]["id"];
 
-export interface Kinds { identity: Identity; script: Script; version: Version; take: Take; session: Session; playlist: Playlist; play: Play; routine: Routine; reflection: Reflection; practice: Practice }
+export interface Kinds { identity: Identity; script: Script; version: Version; take: Take; session: Session; playlist: Playlist; play: Play; routine: Routine; reflection: Reflection; practice: Practice; voice: Voice }
 export type Kind = keyof Kinds;
-export const KINDS: Kind[] = ["identity", "script", "version", "take", "session", "playlist", "play", "routine", "reflection", "practice"];
+export const KINDS: Kind[] = ["identity", "script", "version", "take", "session", "playlist", "play", "routine", "reflection", "practice", "voice"];
 /** What a backup carries: words, never anything about audio. */
 export const TEXT_KINDS: Kind[] = ["identity", "script", "version", "reflection"];
 

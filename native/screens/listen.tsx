@@ -16,7 +16,7 @@ import { listenTo, SessionRow } from "./tabs";
 
 /** Share a finished recording under its own title, not its storage name. */
 async function share(session: Session) {
-  const copy = new File(Paths.cache, `${session.title.replace(/[/\\:*?"<>|]+/g, " ").trim().slice(0, 60) || "Recording"}.wav`);
+  const copy = new File(Paths.cache, `${session.title.replace(/[/\\:*?"<>|]+/g, " ").trim().slice(0, 60) || "Recording"}${session.generated ? " (AI voice)" : ""}.wav`);
   try { if (copy.exists) copy.delete(); await audioFile(session.file).copy(copy); await Sharing.shareAsync(copy.uri, { mimeType: "audio/wav", UTI: "com.microsoft.waveform-audio", dialogTitle: session.title }); }
   catch (e) { Alert.alert("This recording could not be shared", said(e)); } finally { if (copy.exists) copy.delete(); }
 }
@@ -31,7 +31,7 @@ export function Player({ navigation }: Props<"Player">) {
     <Screen style={{ paddingTop: inset.top + 4, gap: 18 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}><IconButton testID="close-player" icon="chevron.down" label="Close player" onPress={() => navigation.goBack()} /><IconButton icon={session.favorite ? "heart.fill" : "heart"} color={session.favorite ? c.voice : c.ink} label={session.favorite ? "Remove from favorites" : "Add to favorites"} selected={session.favorite} onPress={() => { tick(); return db().patch("session", session.id, { favorite: !session.favorite }); }} /></View>
       <Animated.View style={{ alignItems: "center", paddingVertical: 18, transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}><Voiceprint peaks={session.peaks} size={280} at={p.seconds ? at / p.seconds : 0} /></Animated.View>
-      <View style={{ gap: 4 }}><Text testID="player-title" size="title" style={{ textAlign: "center" }}>{session.title}</Text><Text tone="soft" style={{ textAlign: "center" }}>{who ?? "In your own voice"}</Text></View>
+      <View style={{ gap: 4 }}><Text testID="player-title" size="title" style={{ textAlign: "center" }}>{session.title}</Text><Text tone="soft" style={{ textAlign: "center" }}>{[who ?? (session.generated ? null : "In your own voice"), session.generated ? "AI voice" : null].filter(Boolean).join(" · ")}</Text></View>
       {p.error ? <Notice tone="danger">{p.error}</Notice> : null}
       <Range testID="scrub" label={clock(at)} value={at} max={Math.max(p.seconds, 1)} onChange={setDrag} onDone={(v) => { seek(v); setDrag(null); }} show={(v) => `-${clock(p.seconds - v)}`} tint={c.voice} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 34 }}>
@@ -59,7 +59,7 @@ export function Recording({ navigation, route }: Props<"Recording">) {
     <Screen>
       <View style={{ alignItems: "center", gap: 8 }}><Voiceprint peaks={session.peaks} size={150} /></View>
       <Field label="Title" value={name} onChangeText={setName} onBlur={rename} onSubmitEditing={rename} maxLength={80} returnKeyType="done" />
-      <Text size="note" tone="soft">{[clock(session.seconds), AMBIENCES.find((a) => a.id === m.ambience)!.name, m.rounds > 1 ? `${m.rounds} times through` : null, new Date(session.created).toLocaleDateString()].filter(Boolean).join(" · ")}</Text>
+      <Text size="note" tone="soft">{[clock(session.seconds), AMBIENCES.find((a) => a.id === m.ambience)!.name, m.rounds > 1 ? `${m.rounds} times through` : null, new Date(session.created).toLocaleDateString(), session.generated ? "AI voice" : null].filter(Boolean).join(" · ")}</Text>
       <Button kind="voice" icon="play.fill" title="Listen" onPress={() => listenTo(navigation as never, session)} />
       <Group>
         <Row icon={session.favorite ? "heart.fill" : "heart"} title={session.favorite ? "Remove from favorites" : "Add to favorites"} chevron={false} onPress={() => db().patch("session", session.id, { favorite: !session.favorite })} />

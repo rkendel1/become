@@ -3,11 +3,13 @@
  * the icon and the launch screen. scripts/ios.mjs puts this file beside FeltKit's generated app.json; Expo reads
  * app.json first and passes it in as `config`, so FeltKit still owns identity, version and scheme.
  */
-const { withEntitlementsPlist } = require("expo/config-plugins");
+const { withDangerousMod, withEntitlementsPlist } = require("expo/config-plugins");
+const mendOnnxruntime = require("../../native/host/onnxruntime.cjs");
 const native = "../../native";
 
 // BECOME schedules reminders on the phone and receives no push messages, so it asks for no push entitlement.
 const withoutPush = (config) => withEntitlementsPlist(config, (c) => { delete c.modResults["aps-environment"]; return c; });
+const withOnnxruntime = (config) => withDangerousMod(config, ["ios", (c) => { mendOnnxruntime(c.modRequest.projectRoot); return c; }]);
 // FeltKit declares "no non-exempt encryption" for every app. BECOME encrypts backups itself, so App Store Connect should ask.
 const withoutAssumedAnswer = ({ ITSAppUsesNonExemptEncryption, ...infoPlist } = {}) => infoPlist;
 const collected = (type) => ({ NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: true, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"] });
@@ -36,6 +38,8 @@ module.exports = ({ config }) => ({
     "expo-sharing",
     "expo-asset",
     "@react-native-community/datetimepicker",
+    "expo-iap",
     withoutPush,
+    withOnnxruntime,
   ],
 });

@@ -1,0 +1,70 @@
+# The AI voice, on a plan that has it: agree, read, learn, hear, say a script, say one paragraph again, mix, delete.
+# The Simulator's microphone hears a Mac voice. Needs listing/seed.mts first, with "pro".
+appId: company.boundry.become
+---
+- launchApp: { clearState: false, permissions: { microphone: allow } }
+- extendedWaitUntil: { visible: { id: play-primary }, timeout: 60000 }
+- tapOn: Studio
+- scrollUntilVisible: { element: { text: "One thing at a time.*" }, direction: DOWN }
+- tapOn: { text: "One thing at a time.*" }
+- scrollUntilVisible: { element: { id: speak }, direction: DOWN, speed: 70 }
+- tapOn: { id: speak }
+- tapOn: { id: set-up-voice }
+- takeScreenshot: voice-1-agree
+# Nothing records before they agree.
+- tapOn: { id: sample-start }
+- assertNotVisible: { id: sample-done }
+- tapOn: { id: voice-agree }
+- tapOn: { id: sample-start }
+- tapOn: { text: Allow, optional: true }
+- extendedWaitUntil: { visible: { id: sample-done }, timeout: 15000 }
+- takeScreenshot: voice-2-reading
+- runFlow: { file: wait.yaml }
+- runFlow: { file: wait.yaml }
+- runFlow: { file: wait.yaml }
+- tapOn: { id: sample-done }
+- extendedWaitUntil: { visible: { id: learn-voice }, timeout: 20000 }
+- takeScreenshot: voice-3-check
+- tapOn: { id: keep-sample }
+- tapOn: { id: learn-voice }
+- extendedWaitUntil: { visible: { id: voice-ready }, timeout: 120000 }
+- takeScreenshot: voice-4-ready
+- tapOn: { id: hear-voice }
+- extendedWaitUntil: { visible: { text: "Hear it" }, timeout: 180000 }
+- assertNotVisible: { text: ".*could not.*" }
+- scrollUntilVisible: { element: { id: forget-sample }, direction: DOWN }
+- tapOn: { id: forget-sample }
+- tapOn: { text: Delete, index: 0 }
+- extendedWaitUntil: { notVisible: { id: forget-sample }, timeout: 10000 }
+- takeScreenshot: voice-5-control
+- tapOn: { id: BackButton }
+# The script, said.
+- extendedWaitUntil: { visible: { id: say-all }, timeout: 10000 }
+- tapOn: { id: say-all }
+- extendedWaitUntil: { visible: { id: stop-saying }, timeout: 20000 }
+- takeScreenshot: voice-6-saying
+- extendedWaitUntil: { visible: { id: speak-make }, timeout: 600000 }
+- takeScreenshot: voice-7-said
+- tapOn: { id: chip-lively }
+- tapOn: { id: again-0 }
+- extendedWaitUntil: { visible: { id: stop-saying }, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: speak-make }, timeout: 180000 }
+- tapOn: { id: speak-make }
+- tapOn: { id: make-recording }
+- extendedWaitUntil: { visible: { id: player-title }, timeout: 120000 }
+- assertVisible: { text: ".*AI voice.*" }
+- takeScreenshot: voice-8-player
+- tapOn: { id: close-player }
+# Gone when they say so, with what it said.
+- tapOn: Home
+- scrollUntilVisible: { element: { id: settings }, direction: UP }
+- tapOn: { id: settings }
+- tapOn: { id: voice }
+- scrollUntilVisible: { element: { id: delete-voice-all }, direction: DOWN }
+- takeScreenshot: voice-9-delete
+- tapOn: { id: delete-voice-all }
+- tapOn: { text: Delete all of it, index: 0 }
+- extendedWaitUntil: { visible: { id: voice-agree }, timeout: 15000 }
+- tapOn: { id: BackButton }
+- tapOn: { id: BackButton }
+- assertNotVisible: { text: ".*AI voice.*" }
