@@ -4,12 +4,12 @@
  * app.json first and passes it in as `config`, so FeltKit still owns identity, version and scheme.
  */
 const { withDangerousMod, withEntitlementsPlist } = require("expo/config-plugins");
-const mendOnnxruntime = require("../../native/host/onnxruntime.cjs");
+const onnxruntime = require("../../native/host/onnxruntime.cjs");
 const native = "../../native";
 
 // BECOME schedules reminders on the phone and receives no push messages, so it asks for no push entitlement.
 const withoutPush = (config) => withEntitlementsPlist(config, (c) => { delete c.modResults["aps-environment"]; return c; });
-const withOnnxruntime = (config) => withDangerousMod(config, ["ios", (c) => { mendOnnxruntime(c.modRequest.projectRoot); return c; }]);
+const withOnnxruntime = (config) => withDangerousMod(config, ["ios", (c) => { onnxruntime.mend(c.modRequest.projectRoot); onnxruntime.source(c.modRequest.platformProjectRoot); return c; }]);
 // FeltKit declares "no non-exempt encryption" for every app. BECOME encrypts backups itself, so App Store Connect should ask.
 const withoutAssumedAnswer = ({ ITSAppUsesNonExemptEncryption, ...infoPlist } = {}) => infoPlist;
 const collected = (type) => ({ NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: true, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"] });

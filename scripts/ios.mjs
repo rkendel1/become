@@ -11,7 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
-import mendOnnxruntime from "../native/host/onnxruntime.cjs";
+import onnxruntime from "../native/host/onnxruntime.cjs";
 
 const root = join(import.meta.dirname, "..");
 const host = join(root, ".feltkit", "native");
@@ -35,5 +35,5 @@ if (flags.includes("--metro")) expo("start");
 else {
   feltkit("build", "ios", ...passed);
   if (flags.includes("--prebuild")) expo("prebuild", "--platform", "ios", "--no-install");
-  mendOnnxruntime(host);
+  onnxruntime.mend(host);
 }

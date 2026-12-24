@@ -54,7 +54,8 @@ appId: company.boundry.become
 - assertVisible: { text: Your reflection.* }
 # In their own words, turning by itself, without sound, and then not kept.
 - tapOn: { id: practice-again }
-- scrollUntilVisible: { element: { id: exercise-conversation }, direction: UP }
+- repeat: { times: 3, commands: [ { swipe: { direction: DOWN, duration: 200 } } ] }
+- waitForAnimationToEnd
 - tapOn: { id: exercise-conversation }
 - tapOn: { id: mirror-about }
 - inputText: the missed deadline
