@@ -12,7 +12,7 @@ A FeltKit application, for iOS, built with Expo. No code in this repository is S
 | `shared/` | The product, without a phone: data model, store, script composer, audio mixing, backup encryption, legal text. Tested directly. |
 | `feltkit/` | The server: an optional account that holds an encrypted backup of someone's words, and can be deleted. |
 | `e2e/` | The whole journey, driven on a Simulator by Maestro. |
-| `docs/app-store.md` | Everything App Store Connect asks for, the release steps, and the known limitations. |
+| `docs/app-store.md` | Everything App Store Connect asks for, the release steps, and the known limitations. `docs/app-store-1.1.md` has what changes for 1.1. |
 
 ## Run it
 
@@ -27,6 +27,7 @@ npm run ios:metro    # Expo's dev server
 
 ```bash
 npm test             # server, store, FeltDB on the phone's file layer, audio, composer, encryption
+npm run voice        # fetch the voice model (146 MB), which some tests and every build need
 npm run typecheck    # after one `npm run build:ios`, which installs the native packages
 npm run build:ios    # generate, typecheck and bundle, on any OS
 ```
@@ -47,5 +48,8 @@ ditto -x -k builds/ios/BECOME-1.0.0-simulator.app.zip . && xcrun simctl install 
 - **Deleting.** After a deletion FeltDB rewrites its files, so the words are gone from the disk, not only the screen.
 - **Audio.** Voices are recorded as 32 kHz WAV. A finished recording is mixed once, in TypeScript, into one file: the same file plays in the app, on the lock screen and when shared. Trims and levels never alter the original.
 - **Drafts.** Deterministic. `shared/compose.ts` arranges the person's own answers; no model, no network.
+- **The mirror.** `shared/mirror.ts` arranges the exercises; the screen shows the front camera and keeps no picture.
+- **The AI voice.** `shared/speech.ts` is the whole of [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) around its five ONNX models: tokenizer, voice, generation, sample rate. The runtime is handed in: Microsoft's ONNX Runtime on the phone, its Node version in the tests. `scripts/voice-model.mjs` fetches the weights (Kyutai, CC BY 4.0) before a build and checks them. Nothing about a voice leaves the phone.
+- **Plans.** `shared/plans.ts` says what each one opens. StoreKit is the only authority on which one someone has; the app stores nothing about it.
 - **The account.** Optional. The phone makes a recovery code; keys derived from it name the account and encrypt the backup (XChaCha20-Poly1305) before it is sent. Recordings are never sent.
 - **Legal text.** `shared/legal.ts` is the only copy. The app shows it, and `npm run legal` writes the web pages in `public/`.

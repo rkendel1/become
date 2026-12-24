@@ -2,7 +2,6 @@ name: ios
 on:
   push:
     paths: ["native/**", "feltkit/**", "shared/**", "scripts/**", "e2e/**", "listing/**", "package*.json", ".github/workflows/ios.yml"]
-concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 env:
   MAESTRO_CLI_NO_ANALYTICS: "1"

@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit && cd .feltkit/native && tsc -p tsconfig.check.json --noEmit",
     "ambience": "tsx scripts/ambience.mjs",
     "legal": "node scripts/legal.mjs",
+    "voice": "node scripts/voice-model.mjs",
     "codegen": "feltkit codegen",
     "inspect": "feltkit inspect",
     "deploy": "feltkit deploy",
