@@ -659,8 +659,8 @@ Evidence: **J** `e2e/journey.yaml` · **D** `e2e/denied.yaml` · **L** `listing/
 | BE-022 Compliance | In progress | `native/host/app.config.js` | Answers written. The encryption answer is the owner’s |
 | BE-023 Pictures | Verified | `docs/listing/` | Six at 1320 × 2868, from real screens |
 | BE-024 QA | In progress | `e2e/`, `tests/` | The full journey passes on a Simulator. Missing: a physical iPhone |
-| BE-025 Distribution build | Blocked | `builds/ios/` | Archive compiles, unsigned. Needs an Apple Developer team |
-| BE-026 Submission | Not started | | Needs BE-025 and the owner’s go-ahead |
+| BE-025 Distribution build | Done by the owner | `native/native.json` | Reported by the owner: signed and submitted. Not checked from here |
+| BE-026 Submission | Submitted by the owner | `docs/app-store.md` | Reported by the owner. Apple’s decision is not known here |
 | BE-030 onward | Not started | | After 1.0 |
 
 Watch: once, in an early Simulator run, a typed name was saved as its first letter only. The cause was not found. Fields now also save what they show when they are left, and it did not recur in 13 later tries, 10 of them on a busy machine.
