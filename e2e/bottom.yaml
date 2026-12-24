@@ -1,0 +1,5 @@
+# To the end of a screen whose middle is a text field: along the margin, where a drag cannot become a tap in the words.
+appId: company.boundry.become
+---
+- repeat: { times: 7, commands: [ { swipe: { start: "98%, 55%", end: "98%, 18%", duration: 250 } } ] }
+- waitForAnimationToEnd

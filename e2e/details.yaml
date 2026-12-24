@@ -64,16 +64,17 @@ appId: company.boundry.become
 # A script: rewritten, and its earlier words put back.
 - scrollUntilVisible: { element: { text: "One thing at a time.*" }, direction: UP }
 - tapOn: { text: "One thing at a time.*" }
-- scrollUntilVisible: { element: { id: redraft }, direction: DOWN, speed: 70 }
+- runFlow: { file: bottom.yaml }
 - tapOn: { id: redraft }
-- scrollUntilVisible: { element: { id: versions }, direction: DOWN, speed: 70 }
+- runFlow: { file: bottom.yaml }
 - tapOn: { id: versions }
 - tapOn: { id: version-0 }
 - takeScreenshot: small-versions
 - scrollUntilVisible: { element: { id: use-version }, direction: DOWN }
 - tapOn: { id: use-version }
 - extendedWaitUntil: { visible: { id: script-title }, timeout: 10000 }
-- scrollUntilVisible: { element: { text: ".*2 kept.*" }, direction: DOWN, speed: 70 }
+- runFlow: { file: bottom.yaml }
+- assertVisible: { text: ".*2 kept.*" }
 - tapOn: { id: BackButton }
 # Words and sound, handed to the iPhone's share sheet.
 - tapOn: Home

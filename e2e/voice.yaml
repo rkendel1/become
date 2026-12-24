@@ -7,7 +7,7 @@ appId: company.boundry.become
 - tapOn: Studio
 - scrollUntilVisible: { element: { text: "One thing at a time.*" }, direction: DOWN }
 - tapOn: { text: "One thing at a time.*" }
-- scrollUntilVisible: { element: { id: speak }, direction: DOWN, speed: 70 }
+- runFlow: { file: bottom.yaml }
 - tapOn: { id: speak }
 - tapOn: { id: set-up-voice }
 - takeScreenshot: voice-1-agree
