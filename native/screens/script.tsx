@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, View } from "react-native";
+import { Alert, AppState, View } from "react-native";
 import { about, clock, generated, MINUTES, MODES, paragraphs, type Mode, type Script as ScriptDoc } from "../../shared/model";
-import { compose, readingSeconds, secondLook } from "../../shared/compose";
+import { compose, redrafted, readingSeconds, secondLook } from "../../shared/compose";
 import { db, remove, useDoc, useList } from "../lib/db";
 import { stop } from "../lib/player";
 import type { Props } from "../nav";
@@ -60,8 +60,9 @@ function Editor({ script, navigation }: { script: ScriptDoc; navigation: Props<"
   const redraft = async () => {
     if (!identity) return;
     await save();
-    const count = (script.drafts ?? 0) + 1, made = compose(identity, script.mode, script.minutes, script.context ?? "", count);
-    await db().rewrite(id, made.body); await db().patch("script", id, { drafts: count });
+    const { count, body: other } = redrafted(identity, script, latest.current.body);
+    if (other === null) return Alert.alert("No other draft yet", "Every draft from these answers has the same words. Add more to the identity, and there will be others.");
+    await db().rewrite(id, other); await db().patch("script", id, { drafts: count });
   };
   const notes = secondLook(body), seconds = readingSeconds(body), count = paragraphs(body).length, then = (go: () => void) => async () => { await save(); go(); };
   return (
