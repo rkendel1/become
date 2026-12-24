@@ -65,7 +65,8 @@ async function make(voice: Voice, text: string, delivery: Delivery, progress: ((
   const data = new Float32Array(model.bytesSync().slice().buffer), heard: Float32Array[] = [];
   await (await ready()).say({ frames: voice.frames, data }, text, (s) => heard.push(s.slice()), { delivery, ...(progress ? { progress } : {}), stopped });
   const all = new Float32Array(heard.reduce((n, h) => n + h.length, 0)); let at = 0; for (const h of heard) { all.set(h, at); at += h.length; }
-  const pcm = Int16Array.from(await resample(all, SPEECH_RATE, RATE), (v) => Math.max(-1, Math.min(1, v)) * 32767), bytes = new Uint8Array(44 + pcm.length * 2);
+  const sound = await resample(all, SPEECH_RATE, RATE), top = sound.reduce((m, v) => Math.max(m, Math.abs(v)), 0), level = 32767 * Math.min(1, 0.95 / (top || 1)); // it can come out louder than a file can hold
+  const pcm = Int16Array.from(sound, (v) => v * level), bytes = new Uint8Array(44 + pcm.length * 2);
   bytes.set(wavHeader(pcm.length)); bytes.set(new Uint8Array(pcm.buffer), 44);
   const source = { size: bytes.length, read: (o: number, n: number) => bytes.slice(o, o + n) }, levels = await listen(source, readWav(source)), seconds = pcm.length / RATE;
   if (stopped()) throw new Stopped();
