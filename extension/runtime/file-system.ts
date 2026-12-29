@@ -30,7 +30,8 @@ const toPath = (uri: string) => norm(decodeURIComponent(uri.replace(/^file:\/\//
 const toUri = (path: string, dir = false) => `file://${path.split("/").map(encodeURIComponent).join("/")}${dir ? "/" : ""}`;
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf("/")) || "/";
 const persisted = (path: string) => path === DOCUMENT || path.startsWith(`${DOCUMENT}/`);
-const touch = (path: string) => { if (persisted(path)) dirty.add(path); };
+const changeListeners = new Set<(path: string) => void>();
+const touch = (path: string) => { if (persisted(path)) { dirty.add(path); for (const l of changeListeners) l(path); } };
 const children = (path: string) => [...tree.keys()].filter((k) => k !== path && parentOf(k) === path);
 const descendants = (path: string) => [...tree.keys()].filter((k) => k === path || k.startsWith(`${path}/`));
 function put(path: string, entry: Entry) { if (tree.get(parentOf(path))?.kind !== "dir") throw failure("ENOENT", parentOf(path)); tree.set(path, entry); touch(path); }
@@ -96,6 +97,29 @@ export function flush(): Promise<void> {
 /** Writes that no FeltDB commit follows (a recording under way) still reach the disk soon. */
 let soon: ReturnType<typeof setTimeout> | undefined;
 export function flushSoon() { clearTimeout(soon); soon = setTimeout(() => void flush().catch(() => undefined), 500); }
+
+/**
+ * For a runtime that keeps files somewhere else than IndexedDB (the `.app` frontend: its host, runtime/app/): what
+ * changed under `prefix` since it last asked, each with its bytes, or null when it was deleted; and a way to hear of a
+ * change as it happens. Taken changes are no longer pending here.
+ */
+export function takeChanges(prefix: string): Array<{ name: string; bytes: Uint8Array | null }> {
+  const root = `${DOCUMENT}/${prefix}/`, out: Array<{ name: string; bytes: Uint8Array | null }> = [];
+  for (const path of [...dirty]) {
+    if (!path.startsWith(root)) continue;
+    dirty.delete(path);
+    const e = tree.get(path);
+    out.push({ name: path.slice(root.length), bytes: e?.kind === "file" ? copyOf(e) : null });
+  }
+  return out;
+}
+export function onFileChange(listener: (path: string) => void) { changeListeners.add(listener); return () => void changeListeners.delete(listener); }
+/** Put a file kept elsewhere into the folder, as already saved (not a change to send back). */
+export function preload(prefix: string, name: string, bytes: Uint8Array) {
+  const folder = `${DOCUMENT}/${prefix}`;
+  if (!tree.has(folder)) tree.set(folder, { kind: "dir", mtime: Date.now() });
+  tree.set(`${folder}/${name}`, { kind: "file", data: bytes, size: bytes.length, mtime: Date.now() });
+}
 
 /** The bytes of a file, for the browser's own media and download APIs. */
 export function readBytes(uri: string) { return copyOf(fileAt(toPath(uri))); }

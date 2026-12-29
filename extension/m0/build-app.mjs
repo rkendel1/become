@@ -29,7 +29,7 @@ const { buildAppBoundry } = await import(join(feltkit, "dist", "appboundry", "bu
 
 const copy = mkdtempSync(join(tmpdir(), "become-app-"));
 try {
-  for (const f of ["feltkit", "package.json", "tsconfig.json", "index.html", "public"]) cpSync(join(root, f), join(copy, f), { recursive: true });
+  for (const f of ["feltkit", "shared", "package.json", "tsconfig.json", "index.html", "public"]) cpSync(join(root, f), join(copy, f), { recursive: true });
   symlinkSync(join(root, "node_modules"), join(copy, "node_modules"));
   const app = join(copy, "feltkit", "app.ts"), source = readFileSync(app, "utf8");
   if (source.split("\n  auth,\n").length !== 2) throw new Error("feltkit/app.ts: expected exactly one `  auth,` line in feltkit({...}).");

@@ -43,11 +43,13 @@ export const app = feltkit({
   name: "become",
   displayName: "BECOME",
   description: "Optional encrypted backup for the BECOME iOS app.",
-  roles: { person: ["account.*", "backup.*", "store.*"] },
+  roles: { person: ["account.*", "backup.*", "store.*", "files.read", "files.write", "files.delete"] },
   auth,
   // Deleted ciphertext also leaves FeltDB's operation history once this many newer writes exist (the minimum).
   history: { retainOperations: 1000 },
   activity: { record: "errors", retain: 500 },
+  // Recordings of a `.app` (feltkit/audio.ts), in parts of at most 512 KB: the default limit of 1 MB holds them.
+  services: { files: true },
   quotas: { limit: 240, windowMs: 60_000, per: "principal" },
 });
 

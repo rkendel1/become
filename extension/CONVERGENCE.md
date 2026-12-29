@@ -284,6 +284,51 @@ them (measured earlier: 1 of 7 files right after a deletion).
 - **Exit:** a take is recorded (fake device), measured and mixed with a background sound through host-held files.
   Playback advances.
 
+### M3 results, first pass (2026-12-29): recordings through functions work, and are too slow
+
+**Built** (BECOME, this branch):
+- **`feltkit/audio.ts`:** `audio:write`, `audio:read`, `audio:list` and `audio:remove`. A recording is kept in parts
+  of at most 512 KB, through the files service (`services: { files: true }`). Each part is stored as the base64 text
+  the frontend sends, so the guest never decodes audio. `person` gains `files.read`, `files.write` and
+  `files.delete`.
+- **`extension/runtime/app/artifact-state.ts`:**
+  - when the store opens, the recordings the host keeps are loaded into the frontend's audio folder;
+  - every change to that folder is sent before the next commit of records, so a take or recording is never committed
+    ahead of its audio, and also shortly after it happens.
+
+**Verified:**
+- `npm test` 33 of 33. New: a 1.2 MB recording round-trips byte for byte in three parts, is listed, rewritten and
+  removed whole; it is its owner's alone; names and sizes are checked.
+
+**Measured on `appboundry run`** (AppBoundry `e1ae856`, one `audio:write`/`audio:read` per part size):
+
+| Part | Write | Read |
+| --- | --- | --- |
+| 16 KB | 0.2 s | 0.1 s |
+| 64 KB | 0.5 s | 0.4 s |
+| 128 KB | 1.1 s | 1.0 s |
+| 256 KB | 3.0 s | 2.5 s |
+| 512 KB | stopped at the 5 s step limit | — |
+
+About 100 KB/s through the guest, which runs JavaScript in a WASM sandbox with a time limit per step. A one-minute
+take (3.8 MB) would take about 35 s to save, and a ten-minute mix about 6 minutes. **Not viable for recordings.**
+`extension/m3/m3.e2e.cjs` (record, keep, mix, play, reload) fails at "Make recording" for this reason, and is kept as
+M3's acceptance test.
+
+**Also found [verified]:** `appboundry run` serves a frontend with `default-src 'self'` and no `media-src`, so
+`blob:` audio is refused there ("Loading media from 'blob:…' violates … default-src 'self'"). The extension frame
+allows `media-src blob:`. A one-directive fix, `media-src 'self' blob:`, is in
+`extension/m3/appboundry-run-media-src.patch`. It was applied only locally, and removed the CSP error.
+
+**The design to keep: FeltKit's file-link contract**, in which "the host never carries the bytes":
+- `files.uploadLink()` and `files.link()` are issued by a function; the bytes go directly between the browser and the
+  host's object storage.
+- FeltKit's server serves them, and `appboundry run` serves them with `--file-storage` (S3-compatible stores).
+- **The extension host has no object storage**, and its frame can't reach the network.
+- So the step that remains is AppBoundry's: an object store for its browser host (in the extension's IndexedDB,
+  answering the same upload and download links through the frame's bridge). Then BECOME's frontend uses links instead
+  of `audio:write`/`audio:read`.
+
 **M4. Capabilities (G3).**
 - **Exit:** each table row above is either working through a host capability, with a grant test, or listed as
   unsupported with the reason. Nothing is reported as working because its interface exists.
