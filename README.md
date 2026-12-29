@@ -12,6 +12,7 @@ A FeltKit application, for iOS, built with Expo. No code in this repository is S
 | `shared/` | The product, without a phone: data model, store, script composer, audio mixing, backup encryption, legal text. Tested directly. |
 | `feltkit/` | The server: an optional account that holds an encrypted backup of someone's words, and can be deleted. |
 | `e2e/` | The whole journey, driven on a Simulator by Maestro. |
+| `extension/` | An experiment: the same app as a Chrome extension, with the browser's versions of what the phone has. `npm run build:extension`, `npm run test:extension`. Results in `extension/FINDINGS.md`. |
 | `docs/app-store.md` | Everything App Store Connect asks for, the release steps, and the known limitations. |
 
 ## Run it
