@@ -65,10 +65,7 @@ test("in the extension: installs, renders in the sandboxed frame, and the screen
     assert.notEqual(seen.iconFont, "loaded", "the icon font does not load in the frame (FontFace URL not mapped)");
     assert.equal(seen.confirmAsked, false, "confirm() is ignored in the sandbox");
     assert.equal(seen.deleted, false, "so deleting never happens");
-    // No durable storage in the frame: after a reload, nothing BECOME wrote is there (M1 moves it behind the artifact).
-    await app.page.reload();
-    await app.page.waitForTimeout(4000);
-    assert.match(await app.frame().evaluate(() => document.body.innerText), /Create your first identity/);
+    // Persistence: since M1 the records are the artifact's (extension/m1/m1.e2e.cjs asserts reload and restart).
   } finally { await ext.close(); }
 });
 
@@ -87,7 +84,8 @@ test("on appboundry run: the same .app, its functions as a host-session user, an
     assert.ok((await call("mutation/account:create")).createdAt);
     const browser = await chromium.launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 420, height: 800 } });
+      // Signed in as person-1: since M1 the records are the signed-in person's, kept by the artifact.
+      const page = await browser.newPage({ viewport: { width: 420, height: 800 }, extraHTTPHeaders: { authorization: `Bearer ${token}` } });
       await page.goto("http://127.0.0.1:4471/");
       const seen = await journey(page.mainFrame(), page);
       assert.equal(seen.identity, "The calm leader");

@@ -171,6 +171,48 @@ Executed: `extension/m0/m0.e2e.cjs`, in headless Chromium. Both hosts were built
     the extension host **and** on `appboundry run`, with identical records;
   - `npm test` and the iOS bundle are unchanged.
 
+### M1 results (2026-12-29)
+
+**What changed.**
+- `feltkit/store.ts`: one `records` collection (owner, collection, key, the record as JSON). Unique per owner,
+  collection and key; indexed by owner and collection.
+- Functions:
+  - `store:all` (query);
+  - `store:commit` (one transaction; only BECOME's collections; at most 2,000 operations);
+  - `store:erase`.
+- `store.*` is granted to `person`.
+- In the `.app` build only (`extension/build.mjs --app-frontend`):
+  - `shared/feltdb-state.ts` is swapped for `extension/runtime/app/artifact-state.ts`, the same `openState` signature
+    over `/api`;
+  - `expo-notifications` is swapped for an adapter that reports reminders as unavailable.
+- FeltDB is no longer in the frontend bundle: 734 modules, 1.4 MB, down from 1.8 MB.
+- Unchanged: `Store`, every screen, `native/` and `shared/`. The iPhone keeps its own FeltDB and doesn't call these
+  functions.
+
+**Evidence [verified].**
+- **`npm test`: 31 of 31.** Three new tests (`tests/store-on-host.test.ts`):
+  - the phone's `Store`, unchanged, over these functions: add, rewrite, setting, reopen, delete with contents, erase;
+  - a commit is all or nothing, and only BECOME's collections can be written;
+  - two people on one host never see or change each other's records, and nobody signed in is refused.
+- **`extension/m1/m1.e2e.cjs`: 3 of 3**, against AppBoundry `5d98bdf` plus the M0 frame patch, applied locally:
+  - **The extension:** the journey ran (identity with a trait, drafted script, reflection, privacy page). The records
+    are kept by the host, and survive a page reload and a full browser restart on the same profile.
+  - **`appboundry run`:** the same `.app` and the same journey, then Erase, after which every collection is empty.
+  - **Equal results:** both hosts kept the same records, and with the clock fixed drafted the same 960-character
+    script. Compared: 1 identity, 1 script, 0 versions, 1 reflection, the `focus` setting.
+- `extension/m0/m0.e2e.cjs` 3 of 3; the extension suite 17 passing and 2 skipped (FeltKit 0.6.13); `npm run build:ios`
+  passes.
+
+**Not covered, or still open:**
+- **Erase in the extension:** the frame ignores `confirm()` (M0), so it was exercised only on `appboundry run`.
+- **Deletion on disk:** `store:erase` and deletes remove records. The host's FeltDB on IndexedDB still keeps their
+  values (D1/M2). `store:compact` does nothing; it can't.
+- **Reminders:** a routine is saved without one (an honest "not available").
+- **Recordings:** takes and finished files are still in the frontend's in-memory folder (M3).
+- **Sign-in on `appboundry run`:** the test's page sends the person's session as an `Authorization` header. A real
+  browser sign-in there (AppBoundry or AuthBoundry sessions) wasn't exercised.
+- **Who the person is:** in the extension, whoever installed it.
+
 **M2. Deletion and retention (D1): FeltDB work, known to be needed.**
 - **Exit:** a FeltDB change: the IndexedDB runtime keeps no deleted values (compaction, or no values in its change
   log), with its own test in `flow_db`.

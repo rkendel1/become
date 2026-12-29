@@ -31,8 +31,12 @@ const SUBSTITUTES = {
   "react-native-web/dist/exports/Linking": "linking.ts",
 };
 /** A project module wrapped, not replaced: the wrapper imports the original. */
-// The `.app` frontend (extension/build.mjs --app-frontend) has no IndexedDB to flush to: it keeps the original.
-const WRAPPED = process.env.BECOME_FRONTEND === "app" ? {} : { [path.join(project, "shared", "feltdb-state.ts")]: "feltdb-state.ts" };
+// The `.app` frontend (extension/build.mjs --app-frontend) keeps its records in the artifact, through its /api
+// (runtime/app/artifact-state.ts), instead of a FeltDB in the page.
+const APP = process.env.BECOME_FRONTEND === "app";
+const WRAPPED = { [path.join(project, "shared", "feltdb-state.ts")]: APP ? "app/artifact-state.ts" : "feltdb-state.ts" };
+// In the `.app`'s sandboxed frame there is no chrome.*: reminders are unavailable there, and say so.
+if (APP) SUBSTITUTES["expo-notifications"] = "app/notifications.ts";
 
 const fromApp = (origin) => app.some((prefix) => origin === prefix || origin.startsWith(prefix));
 const previous = config.resolver.resolveRequest;

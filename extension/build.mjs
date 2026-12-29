@@ -31,7 +31,8 @@ const instance = option("--instance") ?? "";
  * `--app-frontend`: build the same screens as the frontend of an AppBoundry `.app` instead of an extension
  * (extension/CONVERGENCE.md, M0). FeltKit's own generated entry (no extension host, which needs chrome.* and IndexedDB,
  * neither of which an artifact's sandboxed frame has), one bundle (EXPO_NO_BUNDLE_SPLITTING: the frame cannot load a chunk
- * injected at run time), and no IndexedDB flush: until M1 moves the store behind the artifact, its state is in memory.
+ * injected at run time), and the store's records kept by the artifact itself through its /api
+ * (runtime/app/artifact-state.ts, feltkit/store.ts), since the frame has no storage (M1).
  */
 const appFrontend = args.includes("--app-frontend");
 if (instance && !/^(https:\/\/[^/@]+|http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?)\/?$/.test(instance)) throw new Error(`--instance must be https://host, or http://localhost for this machine: ${instance}`);

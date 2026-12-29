@@ -43,7 +43,7 @@ export const app = feltkit({
   name: "become",
   displayName: "BECOME",
   description: "Optional encrypted backup for the BECOME iOS app.",
-  roles: { person: ["account.*", "backup.*"] },
+  roles: { person: ["account.*", "backup.*", "store.*"] },
   auth,
   // Deleted ciphertext also leaves FeltDB's operation history once this many newer writes exist (the minimum).
   history: { retainOperations: 1000 },
