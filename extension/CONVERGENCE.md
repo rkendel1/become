@@ -1,0 +1,186 @@
+# One BECOME `.app`: a convergence plan for the two extension experiments
+
+Written 2026-12-29.
+
+**Goal.** One artifact, `manifest.json` + `module.wasm` + `assets/`, built from BECOME's source:
+
+- `module.wasm` from `feltkit/`;
+- `assets/` from the same React Native screens through Expo's web target.
+
+The same artifact runs, with the same results, in:
+
+- hosted AppBoundry (`appboundry run`);
+- the AppBoundry runtime in a Chrome extension (`ArtifactHost` in `rkendel1/appboundry` `packages/appboundry-browser`).
+
+The React Native web build stops being a second implementation and becomes the artifact's frontend build.
+
+**Evidence labels.**
+- **[verified]** executed and observed (where).
+- **[code]** read in source, not executed.
+- **[hypothesis]** not yet tested.
+
+## 1. Where each path stands
+
+| | Path A: BECOME's screens as an extension (`become`, `extension/`) | Path B: AppBoundry runtime in an extension (`appboundry` PR 260) |
+| --- | --- | --- |
+| What runs | `native/App.tsx` and `shared/`, via react-native-web; FeltDB's file runtime in the page over IndexedDB [verified, 18 Chromium tests] | `ArtifactHost`; artifacts' `module.wasm` in workers; frontends in sandboxed pages [verified, 7 Chromium tests] |
+| BECOME's backend | On a separate FeltKit server, reached over HTTP; account works with FeltKit `auth.trustedOrigins` (main `62de3dd`) [verified] | From its `.app`, built **without** its `auth.authenticate` hook; same results as `appboundry run` [verified, by that session] |
+| BECOME's UI | All screens, in an extension page with `chrome.*` access [verified] | Only its static marketing pages: the `.app` carries `dist/client`, which is the landing page [verified, by that session] |
+| BECOME's local data | In the frontend: `shared/store.ts` over a FeltDB in the page [verified] | None: the artifact holds only accounts and backups |
+
+Neither path is the target. A has the product but no artifact; B has the artifact but none of the product.
+
+## 2. The decisive gap: where BECOME's data lives
+
+**The fact that shapes the plan.**
+- On the iPhone, and in path A, every identity, script, take and recording lives in a FeltDB **inside the frontend**
+  (`native/lib/db.ts` opens it; `shared/store.ts` uses it through the `State` interface: `all`, `commit`, `compact`,
+  `destroy`).
+- The backend (`feltkit/`) holds only the optional encrypted backup.
+
+**Why that cannot carry over into a `.app`.** An AppBoundry frontend runs in a sandboxed page with an opaque origin
+(`appboundry-browser/src/frontend-frame.ts` header) [code]:
+- no extension APIs;
+- `connect-src 'none'`;
+- `localStorage` and `sessionStorage` replaced by in-memory maps for the frame's lifetime.
+
+So the frontend has no durable storage. IndexedDB in that origin is presumably unavailable or throwaway too
+[hypothesis; first test in M0]. BECOME's local data can't stay in the frontend.
+
+**Options:**
+
+1. **Move the store's state behind the artifact (recommended).**
+   - `shared/store.ts` already isolates persistence behind `State`.
+   - Add BECOME's kinds as `feltkit/` collections, with four functions that implement `State`:
+     - `store:all(collection)` (query);
+     - `store:commit(operations)` (one transaction);
+     - `store:compact`;
+     - `store:erase`.
+   - In the frontend, a `State` adapter calls them through `/api`.
+   - Neither the `Store` nor any screen changes. The iPhone keeps its local file-runtime `State`. Each runtime gets a
+     `State` adapter; there is still one model.
+   - The host's FeltDB then holds the data, inside the host's authorization, contract and migrations.
+2. **A frontend-storage capability from the host.** A new AppBoundry surface. Don't build it unless option 1 fails.
+3. **Keep path A's design (FeltDB in the page).** Impossible in a sandboxed frontend.
+
+**Consequences of option 1 to resolve, not assume:**
+
+| # | Question | Why it matters | How to settle it |
+| --- | --- | --- | --- |
+| D1 | Does the host's FeltDB keep deleted words? | BECOME promises deleted words leave the disk (its test "compaction rewrites the files"). Path A found FeltDB's IndexedDB runtime logs every written value with no compaction or `retainOperations` [verified in `@feltdb/core` 0.27 `indexeddb-db.js`, `db.js`]. Path B's host stores through FeltDB on IndexedDB [reported by that session] | Run BECOME's deletion test against `store:*` in the extension host and on `appboundry run`; read what each FeltDB runtime retains. If it keeps values, that is a FeltDB retention fix (FeltDB's, not the runtime's), or a documented weakening that you accept |
+| D2 | Where do recordings (WAV, megabytes each) live? | They are files beside FeltDB today, not records. The studio reads them at any offset while mixing | Find what the AppBoundry host offers for files (FeltKit's file-link contract is served by `web.ts`: `POST /api/files/<link>`) [code]. Measure a 45-minute take. Until settled, this is the largest unknown |
+| D3 | Is the iPhone still local-first? | Option 1 changes only the `.app`'s `State` adapter; the iPhone keeps its own | The existing iOS suite and `npm test` stay unchanged and green |
+| D4 | One writer | Path A needed a Web Lock because two pages each held a copy. With the host owning state, every page is a client of one store | A two-page test in the host |
+
+## 3. The other gaps
+
+| # | Gap | Evidence | Plan |
+| --- | --- | --- | --- |
+| G1 | **Frontend packaging.** The AppBoundry build copies `options.client` (normally `dist/client`, Vite) into `assets/` and hashes it (`feltkit packages/sdk/src/appboundry/build.ts` around line 1035) [code] | Expo's export is a classic `<script>` bundle; its one lazy chunk (`feltdb_wasm`) and its assets load by **absolute** paths (`/_expo/static/js/web/…`, `/assets/…`) [verified in `dist/extension`]. The frame maps absolute asset URLs to `blob:` URLs and rewrites later `src` assignments; it refuses only relative module imports [code] | Point the artifact build at the Expo export. **Expect no relative-chunk problem**; confirm in M0 before changing anything. Don't change the runtime for Expo unless M0 shows the asset model cannot load it |
+| G2 | **Identity.** FeltKit refuses `--target appboundry` for `auth.authenticate` (`build.ts:553`) [verified: `feltkit build --target appboundry` on BECOME exits 1] | Two different identities are mixed up today. The **local person** is already provided by the host (`local_<uuid>`, path B) and is all local data needs. The **backup account** (account key → remote instance) is a second, remote concern | For the `.app`, local data uses the host principal and no hook. Scope the remote backup **out** of the first acceptance, as an iOS build without a server address already does. Decide later: FeltKit identity hooks for the AppBoundry target, or BECOME backups on AppBoundry/AuthBoundry sessions. This is your call, recorded as a decision |
+| G3 | **Phone capabilities inside a sandboxed frontend** | Path A used `chrome.*` and page APIs from a privileged extension page. A sandboxed frontend has none of them [code] | Each becomes a host capability, per path B §8's proposal: AppPort providers the extension hosts, granted per application. Inventory below |
+| G4 | **Marketing pages as the frontend** | BECOME's `index.html` is the landing page, and `dist/client` is what the AppBoundry build packages today | The `.app`'s frontend is the app. The landing page stays the website (`vercel.json`) |
+
+**Capabilities a sandboxed BECOME would need.** Every row is [hypothesis] until tested inside the frame.
+
+| Capability | Path A used | In a sandboxed frame |
+| --- | --- | --- |
+| Microphone | `getUserMedia` + AudioWorklet | Needs the frame's `allow="microphone"` and a permission prompt an opaque origin may not get. Worklet code from `blob:` is allowed by the sandbox CSP |
+| Playback | `<audio>` with `blob:` | Allowed (`media-src blob:`); background play is a host question |
+| Reminders | `chrome.alarms`, `chrome.notifications` in the service worker | Unavailable: a host capability (`browser.notifications.show` plus scheduling) |
+| Recovery code (Keychain role) | `chrome.storage.local` | Unavailable; only needed with the account (G2) |
+| Export ("share") | an `<a download>` | The sandbox lacks `allow-downloads`: a host capability (`browser.downloads.save`) |
+| Confirm dialogs | `window.confirm` | The sandbox lacks `allow-modals`: test; otherwise an in-app dialog in the runtime adapter |
+
+## 4. Milestones
+
+Each milestone ends with a test, not a build.
+
+**M0. Packaging spike** (days, no new architecture).
+- Put the existing Expo web export (from `extension/build.mjs`, step 3) into the `assets/` of BECOME's hookless
+  backend artifact. Load it in path B's extension. Run the same artifact on `appboundry run`.
+- **Exit:** the shell renders. If not, the exact refusal: a chunk that doesn't load, a font, a CSP violation.
+- Expected, and itself evidence: BECOME's "could not open what it has saved" screen, because its FeltDB cannot open in
+  the sandbox (§2).
+- Settles G1, and whether IndexedDB exists in the frame.
+
+**M1. State behind the artifact.**
+- Add `store:*` to `feltkit/`, and a `State` adapter over `/api` that the web build selects at the existing Metro
+  boundary.
+- **Exit:**
+  - the journey steps that need no microphone (identity, draft, reflection, routine record, legal pages, erase) pass in
+    the extension host **and** on `appboundry run`, with identical records;
+  - `npm test` and the iOS bundle are unchanged.
+
+**M2. Deletion and retention (D1).**
+- **Exit:** BECOME's "deleted words are gone" test passes against the host's FeltDB in both hosts, or a named FeltDB
+  change exists with its own test.
+
+**M3. Recordings (D2).**
+- **Exit:** a take is recorded (fake device), measured and mixed with a background sound through host-held files.
+  Playback advances.
+
+**M4. Capabilities (G3).**
+- **Exit:** each table row above is either working through a host capability, with a grant test, or listed as
+  unsupported with the reason. Nothing is reported as working because its interface exists.
+
+**M5. Account decision (G2).**
+- You choose between FeltKit identity hooks for the AppBoundry target and BECOME on AppBoundry/AuthBoundry sessions;
+  then implement and test.
+
+## 5. The acceptance test
+
+One `.app`, built by one command from BECOME's repository at one commit, passes:
+
+1. **Same artifact, two hosts.** Identical `manifest.json` hash and `module.sha256` in the extension host and on
+   `appboundry run`.
+2. **The journey.** `e2e/journey.yaml`'s steps, through the frontend in the sandboxed frame: identity, draft, record
+   (fake device), mix, play, reflection, routine, export, legal, erase. The same IDs as the Simulator journey and path
+   A's `journey.test.mjs`.
+3. **Equal results to the reference runs.** The same records, drafts, level verdicts and mix lengths as path A and as
+   `appboundry run`, compared from data, not screenshots.
+4. **Lifecycle.**
+   - offline start;
+   - restart recovery (a page closed during a commit; a browser restart);
+   - an update to a new artifact with state kept, and rollback;
+   - removal deletes the data.
+5. **Isolation.**
+   - the frontend cannot reach extension storage, the network or another application's data (path B's isolation
+     probe, extended to BECOME);
+   - permissions refused without a grant.
+6. **Deletion.** Erased words are absent from FeltDB's records in the host (M2).
+7. **The other runtimes are unchanged.** `npm test` 28/28; the iOS bundle builds; path A's suite still passes until it
+   is retired.
+
+**Not counted as proven by this test:**
+- the real side panel or toolbar;
+- a physical microphone;
+- background or lock-screen audio;
+- notification interactions;
+- Chrome Web Store review;
+- Firefox and Safari;
+- AuthBoundry sign-in;
+- discovery from the portal.
+
+Each needs its own evidence.
+
+## 6. What not to do
+
+- Don't change `ArtifactHost` or the asset model for Expo before M0 shows a concrete failure.
+- Don't move `extension/runtime/` (path A's adapters) into FeltKit or AppBoundry. Most of it becomes host capabilities
+  (G3) or disappears (FeltDB in the page, Web Locks).
+- Don't make the iPhone depend on a backend for its local data. Option 1 is a `State` adapter per runtime, not a
+  different application.
+- Don't count path A's account result toward the `.app`. It ran against a separate FeltKit server, not an artifact.
+
+## 7. Who owns what
+
+| Work | Repository |
+| --- | --- |
+| `store:*` functions, the web `State` adapter, the frontend build into the artifact | `rkendel1/become` |
+| Building with a non-Vite client; identity hooks for the AppBoundry target (if chosen, M5) | `rkendel1/feltkit` |
+| Frame and host capabilities, grants, the extension host | `rkendel1/appboundry` |
+| Retention of deleted values (D1, if needed) | FeltDB (`rkendel1/flow_db`) |
+
+**Decisions that are yours:** M5 (the account model), and whether a D1 weakening is acceptable if FeltDB can't be
+fixed promptly.
