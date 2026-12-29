@@ -318,7 +318,7 @@ M3's acceptance test.
 **Also found [verified]:** `appboundry run` serves a frontend with `default-src 'self'` and no `media-src`, so
 `blob:` audio is refused there ("Loading media from 'blob:…' violates … default-src 'self'"). The extension frame
 allows `media-src blob:`. A one-directive fix, `media-src 'self' blob:`, is in
-`extension/m3/appboundry-run-media-src.patch`. It was applied only locally, and removed the CSP error.
+`extension/m3/appboundry-run-media-src.patch` (now AppBoundry `5ededa3`, second pass below).
 
 **The design to keep: FeltKit's file-link contract**, in which "the host never carries the bytes":
 - `files.uploadLink()` and `files.link()` are issued by a function; the bytes go directly between the browser and the
@@ -328,6 +328,54 @@ allows `media-src blob:`. A one-directive fix, `media-src 'self' blob:`, is in
 - So the step that remains is AppBoundry's: an object store for its browser host (in the extension's IndexedDB,
   answering the same upload and download links through the frame's bridge). Then BECOME's frontend uses links instead
   of `audio:write`/`audio:read`.
+
+### M3 results, second pass (2026-12-29): recordings through file links, with an object store in the browser host
+
+**Built, in AppBoundry** (rkendel1/appboundry branch `claude/keen-rubin-25sonk`, stacked on #261; no PR yet):
+- **`af06287`, the browser host's object store:**
+  - `HostOptions.objectStore`: the host accepts an embedder's AppPort Services `FileObjectStore`, used as an
+    operator's `--file-storage` grant is.
+  - `IndexedDbObjectStore` (`appboundry-browser/src/object-store.ts`) keeps the bytes in IndexedDB on the
+    extension's origin, one database per application, removed with it.
+  - Its presigned URLs are `/api/objects/<token>`, served by `web.ts` through the frame's bridge, which now carries
+    those bodies as bytes.
+  - `enrollPerson` makes the extension's person the host's user, so a link they were issued resolves to them when
+    redeemed. Found while testing: before, every redemption was refused, because the host could not resolve the
+    person who issued the link.
+- **`5ededa3`, `appboundry run`'s frontend policy:** it gains `media-src 'self' blob:` (the fix in
+  `extension/m3/appboundry-run-media-src.patch`).
+
+**Built, in BECOME:**
+- **`feltkit/audio.ts`:** `uploadLink`, `attach` and `link`. A recording is one file, up to 64 MB;
+  `services.files.maxBytes` is 64 MB.
+- **Parts through functions stay as a fallback** for a host without file links: they are now 128 KB, inside the
+  guest's 5-second step limit.
+- **`artifact-state.ts`:** sends a recording through FeltKit's own client (`uploadFile`), and through parts only
+  when `audio:uploadLink` answers UNAVAILABLE.
+- **`native/screens/studio.tsx`:** keep-awake no longer throws on the web when the browser refused the wake lock.
+
+**Verified:**
+- **AppBoundry `test/object-store.test.ts`** (a real FeltKit artifact, a real ArtifactHost, FeltKit's client): 3/3,
+  and all 3 fail with the store disconnected.
+- **AppBoundry's own suites:** browser 14/14; extension e2e 8/8 in Chromium; host tests unchanged (the 2 failing
+  files fail identically without the change).
+- **BECOME:** `npm test` 34/34. `extension/m3/m3.e2e.cjs` 2/2:
+  - **On `appboundry run` (no file storage, parts):** record, pause, resume, keep, mix with Shore, play. The host
+    holds the take and the recording complete; after a reload the recording plays.
+  - **In the extension:** a 5 MB recording takes 0.2 s up through a link into the object store, and 0.07 s back
+    after reopening the application. Function calls carry none of it (through functions it was about 50 s). A
+    recording no take refers to is deleted on opening, from the host's store too.
+- **No regressions:** M0 3/3; M1 3/3; `npm run test:extension` 17 pass, 2 skipped as before; `build:ios` passes.
+
+**Not proven:**
+- **The microphone in the extension:** the frame has no microphone delegation (M4). Its recording is written
+  through the frame's API as BECOME's frontend writes it, not recorded.
+- **`appboundry run --file-storage` with BECOME:** not tested. No S3-compatible store is available here.
+  AppBoundry's own S3 test covers the contract.
+- **A link used as `<audio src>`:** not fetched through the frame's bridge. BECOME fetches and plays from a
+  `blob:` URL.
+- **FeltKit's client uses an upload target's URL as given.** A relative store URL works only for a frontend on the
+  host's own origin, which is the case for every `.app` frontend.
 
 **M4. Capabilities (G3).**
 - **Exit:** each table row above is either working through a host capability, with a grant test, or listed as

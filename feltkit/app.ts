@@ -48,8 +48,8 @@ export const app = feltkit({
   // Deleted ciphertext also leaves FeltDB's operation history once this many newer writes exist (the minimum).
   history: { retainOperations: 1000 },
   activity: { record: "errors", retain: 500 },
-  // Recordings of a `.app` (feltkit/audio.ts), in parts of at most 512 KB: the default limit of 1 MB holds them.
-  services: { files: true },
+  // Recordings of a `.app` (feltkit/audio.ts): one file each through a file link, up to 64 MB.
+  services: { files: { maxBytes: 64 * 1024 * 1024 } },
   quotas: { limit: 240, windowMs: 60_000, per: "principal" },
 });
 
