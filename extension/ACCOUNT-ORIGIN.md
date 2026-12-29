@@ -3,7 +3,7 @@
 Recorded 2026-12-29.
 
 - **The FeltKit change:** `rkendel1/feltkit` commit `a490340` on branch `claude/keen-rubin-25sonk`, built on Release
-  0.6.15. It adds `auth.trustedOrigins`.
+  0.6.15. It adds `auth.trustedOrigins`. Merged to FeltKit `main` as `62de3dd` (PR 311); not yet in a release.
 - **BECOME:** `feltkit/app.ts` names its extension there. This replaces the throwaway "trust the extension ID"
   proposal of the first experiment, which is deleted.
 
@@ -207,7 +207,7 @@ saying why. BECOME's branch is green on both.
 | Ordinary browser application on another origin | None: no CORS is served, so its browser refuses the preflight before any request. Listing a web origin does not make cross-origin web calls possible; that would need CORS, which is out of scope | preflight test |
 | Node or native clients (no Origin) | None | "unchanged" test; the iOS app sends no Origin |
 | FeltKit bearer sessions, any origin | None (never origin-checked) | unchanged code path |
-| AppBoundry-hosted applications | **Not applicable today.** The AppBoundry target refuses apps that use `auth.authenticate`: `feltkit build --target appboundry` on BECOME fails with "the identity hook is not yet supported by the AppBoundry target. Identity in an artifact comes from AppBoundry sessions." (`packages/sdk/src/appboundry/build.ts:553`; run here, exit 1). `trustedOrigins` requires that hook, so no AppBoundry artifact can carry it. Nothing AppBoundry-specific was added. AppBoundry's own front door was not examined | Command run in this session |
+| AppBoundry-hosted applications | **Not applicable today.** The AppBoundry target refuses apps that use `auth.authenticate`: `feltkit build --target appboundry` on BECOME fails with "the identity hook is not yet supported by the AppBoundry target. Identity in an artifact comes from AppBoundry sessions." (`packages/sdk/src/appboundry/build.ts:553`; run here, exit 1). `trustedOrigins` requires that hook, so no AppBoundry artifact can carry it. Nothing AppBoundry-specific was added. AppBoundry's own front door was not examined here. Reported by the AppBoundry browser-runtime session (not verified here): an AppBoundry request never reaches FeltKit's `server/index.ts`. Its front door is `appboundry-host/src/http.ts` (identity from operator- or AuthBoundry-issued sessions; cookie CSRF in `browser-session.ts`), and its behavior for a `chrome-extension://` Origin is untested. Its browser host answers `/api/*` over `postMessage` with no HTTP | Command run in this session; the other session's report |
 | Firefox | Cannot be named in advance (per-install `moz-extension://<uuid>`); use FeltKit bearer sessions | Documented in AUTH.md; not tested |
 
 ## BECOME's changes
