@@ -3,8 +3,8 @@
  * BECOME's own backend (feltkit dev, in a throwaway copy so its state is the test's alone), and a few verbs that read
  * like the Simulator journey (e2e/journey.yaml).
  */
-import { execFileSync, spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
@@ -14,19 +14,21 @@ export const PORT = Number(process.env.BECOME_TEST_PORT ?? 3310);
 export const INSTANCE = `http://localhost:${PORT}`;
 export const EXTENSION = join(root, "dist", "extension-test");
 
-/** BECOME's backend, unchanged, on its own port and its own empty FeltDB. */
-export async function startServer({ proposal = process.env.BECOME_FELTKIT_PROPOSAL === "1" } = {}) {
+/**
+ * Whether the installed FeltKit has `auth.trustedOrigins` (in its public type declarations): with it, BECOME's
+ * declaration lets its extension's account through; FeltKit 0.6.13, which BECOME pins, ignores the declaration.
+ */
+export const feltkitTrustsOrigins = () => {
+  const types = join(root, "node_modules", "@feltdb", "feltkit", "dist", "app.d.ts");
+  return existsSync(types) && readFileSync(types, "utf8").includes("trustedOrigins?:");
+};
+export const feltkitVersion = () => JSON.parse(readFileSync(join(root, "node_modules", "@feltdb", "feltkit", "package.json"), "utf8")).version;
+
+/** BECOME's backend, unchanged, on its own port and its own empty FeltDB, with the FeltKit installed in this project. */
+export async function startServer() {
   const dir = mkdtempSync(join(tmpdir(), "become-server-"));
-  for (const f of ["feltkit", "package.json", "tsconfig.json", "extension/identity.json"]) cpSync(join(root, f), join(dir, f), { recursive: true });
-  if (!proposal) symlinkSync(join(root, "node_modules"), join(dir, "node_modules"));
-  else {
-    // Every package as installed, except a copy of FeltKit with the proposed change (extension/feltkit-proposal/).
-    mkdirSync(join(dir, "node_modules", "@feltdb"), { recursive: true });
-    for (const name of readdirSync(join(root, "node_modules"))) if (name !== "@feltdb") symlinkSync(join(root, "node_modules", name), join(dir, "node_modules", name));
-    for (const name of readdirSync(join(root, "node_modules", "@feltdb"))) if (name !== "feltkit") symlinkSync(join(root, "node_modules", "@feltdb", name), join(dir, "node_modules", "@feltdb", name));
-    cpSync(realpathSync(join(root, "node_modules", "@feltdb", "feltkit")), join(dir, "node_modules", "@feltdb", "feltkit"), { recursive: true });
-    execFileSync(process.execPath, [join(root, "extension", "feltkit-proposal", "apply.mjs"), join(dir, "node_modules", "@feltdb", "feltkit")]);
-  }
+  for (const f of ["feltkit", "package.json", "tsconfig.json"]) cpSync(join(root, f), join(dir, f), { recursive: true });
+  symlinkSync(join(root, "node_modules"), join(dir, "node_modules"));
   const child = spawn(process.execPath, [join(dir, "node_modules", "@feltdb", "feltkit", "bin", "feltkit.js"), "dev", "--port", String(PORT)], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, FORCE_COLOR: "0" } });
   let log = "";
   child.stdout.on("data", (d) => (log += d)); child.stderr.on("data", (d) => (log += d));

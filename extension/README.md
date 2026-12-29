@@ -1,11 +1,12 @@
 # BECOME as a Chrome extension
 
 The same BECOME the iPhone runs (`native/App.tsx`, its screens, `shared/`, FeltDB's own file runtime), rendered by
-Expo's web target inside a Manifest V3 extension's side panel. Nothing in `native/`, `shared/` or `feltkit/` is changed
-or copied. What the phone has and a browser does not is supplied at one boundary, `host/metro.config.js`, by the
+Expo's web target inside a Manifest V3 extension's side panel. Nothing in `native/` or `shared/` is changed or copied.
+`feltkit/app.ts` gains one declaration, the extension's origin in `auth.trustedOrigins`, for the optional account. What the phone has and a browser does not is supplied at one boundary, `host/metro.config.js`, by the
 modules in `runtime/`.
 
-Results, the compatibility matrix and what this says about FeltKit: [FINDINGS.md](FINDINGS.md).
+Results, the compatibility matrix and what this says about FeltKit: [FINDINGS.md](FINDINGS.md). The account's origin
+problem and its FeltKit fix: [ACCOUNT-ORIGIN.md](ACCOUNT-ORIGIN.md).
 
 ## Build
 
@@ -42,6 +43,10 @@ The extension's ID is FeltKit's stable one from `identity.json` (`aeehphodfokllf
 survives rebuilds and reloads. For the Chrome Web Store, zip the folder's contents without the manifest's `key`
 (the store assigns its own ID).
 
+The optional account needs a FeltKit with `auth.trustedOrigins` (not yet released; BECOME pins 0.6.13, which refuses
+the extension). To try it now, install that FeltKit build in place of the pinned one: `npm install --no-save
+<path to the packed @feltdb/feltkit>`.
+
 Permissions are `storage`, `unlimitedStorage` (recordings, and no eviction of someone's words under disk pressure),
 `sidePanel`, `alarms` and `notifications` (routine reminders). Host access goes only to the instance, and only when
 the build names one. There are no content scripts, and the CSP is `script-src 'self'; object-src 'self'`.
@@ -60,7 +65,7 @@ your own dev data is untouched. The microphone is Chromium's fake device.
 | --- | --- |
 | `test/journey.test.mjs` | `e2e/journey.yaml` (the Simulator journey), step for step, with the same test IDs: identity, drafted script, recording, mix, playback, tabs, reflection, routine, export, legal pages, reopen, erase |
 | `test/lifecycle.test.mjs` | Page closed right after each commit, two pages at once, service worker stopped, browser restarted, deletion, network gone, microphone refused |
-| `test/account.test.mjs` | The account on the real server: refused by FeltKit 0.6.13 (pinned), and working end to end with the proposed change applied to a throwaway copy of FeltKit |
+| `test/account.test.mjs` | The account on BECOME's real server with the FeltKit installed: with `auth.trustedOrigins` (FeltKit `a490340`), create, back up, restart, offline, restore on a second profile, delete, and another extension refused; with 0.6.13 (the pin), a plain refusal. See ACCOUNT-ORIGIN.md |
 
 ## Layout
 
@@ -72,6 +77,5 @@ your own dev data is untouched. The microphone is Chromium's fake device.
 | `host/background.ts` | The service worker: opens the side panel, shows reminders. It holds no state |
 | `runtime/` | The browser's versions of what the phone has (see FINDINGS.md, "The runtime boundary") |
 | `static/pcm-capture.js` | The AudioWorklet the WAV recorder uses |
-| `feltkit-proposal/` | A proposed FeltKit change. It is not applied to the installed package |
 | `identity.json` | The extension's stable ID, written by `feltkit target:browser-extension`. Commit it |
 | `evidence/` | Screens from a test run |

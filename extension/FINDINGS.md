@@ -16,13 +16,15 @@ The full Simulator journey passes in Chromium, and so do the extension's lifecyc
 all real; no FeltDB, server or capability is mocked.
 
 What it took is 745 lines of runtime adapters at one declared boundary, none in `native/`, `shared/` or `feltkit/`.
+(The account later needed one declaration in `feltkit/app.ts`; see ACCOUNT-ORIGIN.md.)
 None of that came from FeltKit's existing extension target, which assumes a different kind of app.
 
 Three things stand between this and a credible "FeltKit apps are portable to extensions" claim:
 
 1. **The optional account does not work against FeltKit 0.6.13.** BECOME's server refuses every change from the
-   extension: 403 "Cross-site request refused." A three-edit FeltKit change fixes it, and it is proven in tests. It is
-   proposed here, not applied.
+   extension: 403 "Cross-site request refused." **Resolved in FeltKit** (`auth.trustedOrigins`, `rkendel1/feltkit`
+   `a490340`, not yet released). The account works end to end against that build, and BECOME declares its extension.
+   See [ACCOUNT-ORIGIN.md](ACCOUNT-ORIGIN.md).
 2. **FeltKit's `target:browser-extension` "verifies" a BECOME extension that contains no app.** It packaged the
    marketing page.
 3. **FeltDB's browser runtime (IndexedDB) cannot keep BECOME's deletion guarantee**, so this experiment had to run the
@@ -89,7 +91,7 @@ reading of the code.
 | FeltDB browser runtime (`IndexedDbJsDb`) | Available but unsuitable for BECOME | Its `changes` store keeps every written value, up to 10,000 entries (`indexeddb-db.js`); `journal.retainOperations` is refused in the browser (`db.js`). Deleted words would stay. Not used |
 | `feltkit/` backend (functions, collections, auth hook) | Requires remote execution (by design) | Runs under `feltkit dev`; reached over HTTP |
 | FeltKit native client (`createNativeClient`) | Browser-compatible with configuration (secure-store adapter) | Account tests |
-| Account mutations from an extension origin | Blocked: fundamentally refused by FeltKit 0.6.13's origin rule; fixed by the proposed FeltKit change | `account.test.mjs` pins 403 as shipped, and passes the full flow with the proposal |
+| Account mutations from an extension origin | Refused by FeltKit 0.6.13's origin rule; works with `auth.trustedOrigins` (FeltKit `a490340`) | `account.test.mjs`: 403 on 0.6.13; the full flow on `a490340` (ACCOUNT-ORIGIN.md) |
 | AppPort | Not exercised by BECOME | `feltkit dev` reports "AppPort … (0 capabilities)"; no capability in `feltkit/` |
 | Microphone | Browser-compatible with configuration (WAV recorder adapter) | Journey records, measures and mixes. A denial shows BECOME's own notice |
 | Playback | Already browser-compatible (expo-audio web), plus the `file://` → `blob:` adapter | Journey: position advances. Stops when the panel closes (below) |
@@ -115,7 +117,8 @@ $ npm run build:ios                          # the existing runtime, after all o
 ✓ compile JavaScript (Hermes bytecode)  13.6s   (3.6 MB)
   (.feltkit/native unchanged against git)
 
-$ npm run test:extension                     # build + 18 tests in Chromium, 56 s
+$ npm run test:extension                     # build + 18 tests in Chromium, 56 s (first experiment; the account
+                                             # tests are now those in ACCOUNT-ORIGIN.md)
 ✔ FeltKit 0.6.13: the server refuses the extension, plainly, and nothing on this browser changes
 ✔ with the proposed FeltKit change: the whole account works from the extension
 ✔ what the proposal trusts, exactly: this extension's ID, and nothing else that FeltKit 0.6.13 refuses
@@ -155,7 +158,7 @@ run** in this session (no macOS or Simulator); its runtime evidence is the repos
 | Errors | `Alert`, notices | The same notices; `Alert` is the browser's dialog |
 | Persistence and durability | Survives a kill; the last change can be lost on power loss (no `fsync` from JS) | Survives page close at any moment (tested 8×), worker stop and browser restart; strict durability per commit |
 | Deletion | Compaction removes words from FeltDB's files | Same at FeltDB level (asserted). Chrome's LevelDB still had the bytes in 1 of 7 files right after (measured) |
-| Authentication (account) | Key header; works | Refused by FeltKit 0.6.13 (403); works with the proposal |
+| Authentication (account) | Key header; works | Refused by FeltKit 0.6.13 (403); works with FeltKit `a490340` and BECOME's `auth.trustedOrigins` |
 | Capability invocation | None (AppPort unused) | None |
 | Reminders | iOS local notifications | `chrome.alarms` + notifications. Tapping one opens the panel: written, **not tested** |
 | Background playback | Continues when locked | Stops when the panel closes |
@@ -173,7 +176,7 @@ run** in this session (no macOS or Simulator); its runtime evidence is the repos
    `Origin: chrome-extension://<id>`; iOS sends none. Reproduced with curl: same request, no Origin → 200, extension
    Origin → 403. BECOME shows FeltKit's message, "Cross-site request refused.", and keeps no recovery code, so no
    orphaned account is left behind (tested). There is no configuration for it in 0.6.13 (`auth.session` has only
-   `trustProxy`). The fix is proposed below.
+   `trustProxy`). Resolved since: [ACCOUNT-ORIGIN.md](ACCOUNT-ORIGIN.md).
 
 3. **FeltDB's browser runtime cannot keep BECOME's privacy promise.** The IndexedDB runtime logs every value it
    writes, with no compaction and no `retainOperations`. Running FeltDB's file runtime over an IndexedDB-backed file
@@ -212,33 +215,25 @@ run** in this session (no macOS or Simulator); its runtime evidence is the repos
 5. **Does FeltKit support a browser runtime cleanly?** For React DOM apps, yes: that is `target:browser-extension`.
    For React Native apps, no: there is no host for Expo web, and its target would ship the wrong frontend while
    reporting success.
-6. **The smallest additive change:** trust the app's own extension IDs in `checkSameOrigin` for hook-authenticated
-   requests (below). Second, make `target:browser-extension` refuse an `index.html` with no module entry.
+6. **The smallest additive change:** an explicit `auth.trustedOrigins` for hook-authenticated requests, now built
+   (ACCOUNT-ORIGIN.md). Second, make `target:browser-extension` refuse an `index.html` with no module entry.
 7. **Would it benefit other runtimes?** The origin change benefits any extension client of a hook-authenticated FeltKit
-   app, React DOM ones included. FeltKit's own bearer sessions are unaffected. For AppBoundry it is **unverified**:
-   AppBoundry serves the artifact through `@appport/appboundry`, which is not in this checkout, so whether it applies
-   the same rule is unknown.
+   app, React DOM ones included. FeltKit's own bearer sessions are unaffected. AppBoundry: not applicable today. Its
+   target refuses `auth.authenticate`, which `trustedOrigins` requires (verified: ACCOUNT-ORIGIN.md, "Runtimes").
 8. **Firefox and other extension environments:**
    - The adapters use IndexedDB, Web Locks, AudioWorklet, `chrome.alarms`/`notifications`/`storage`, all available
      under `browser.*` in Firefox.
    - Differences: Firefox MV3 uses an event page (`background.scripts`), not a service worker, and `sidebar_action`,
      not `side_panel`. `storage.local.setAccessLevel` does not exist there.
-   - Origins are `moz-extension://<random per-install UUID>`, so the proposed ID-based trust **cannot** identify a
-     Firefox install; Firefox would need another proof (e.g. FeltKit's bearer session).
+   - Origins are `moz-extension://<random per-install UUID>`, so `auth.trustedOrigins` **cannot** name a Firefox
+     install in advance; Firefox would need another proof (e.g. FeltKit's bearer session).
    - Safari: unexamined.
 
-## Recommendation: minimal FeltKit changes (proposed, not applied)
+## Recommendation: minimal FeltKit changes
 
-**A. Trust the app's own extensions in the origin check (FeltKit server).**
-- **Deficiency:** finding 2.
-- **Change:** three edits in `extension/feltkit-proposal/apply.mjs`. When an `auth.authenticate` request carries
-  `Origin: chrome-extension://<id>` and `<id>` is in `trustedExtensionIds(runtime)` (`auth.extensions` ∪
-  `extension/identity.json`, the set provider sign-in already trusts), `checkSameOrigin` passes it.
-- **Compatibility:** additive; apps with no trusted extension behave exactly as before. FeltKit's own cookie path is
-  untouched (still refused from extensions, as its docs require).
-- **Tests:** `account.test.mjs` "what the proposal trusts, exactly" — trusted ID 200; an untrusted ID, another site and
-  `null` all 403; without the proposal everything with an Origin 403. In FeltKit itself, the matching unit test
-  belongs beside `checkSameOrigin`'s.
+**A. Done: `auth.trustedOrigins` (FeltKit `a490340`).** The first proposal (trust `auth.extensions` and
+`extension/identity.json` in the origin check) was assessed and replaced: it trusted a file a tool writes and changed
+what `auth.extensions` means. Root cause, assessment, change and evidence: [ACCOUNT-ORIGIN.md](ACCOUNT-ORIGIN.md).
 
 **B. Make the extension target refuse a frontend it cannot find (FeltKit CLI).** A small validator change: when
 `index.html` loads no module script, refuse "no app entry" instead of reporting success.

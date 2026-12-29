@@ -18,19 +18,33 @@ import { feltkit, s } from "@feltdb/feltkit";
 export const ACCOUNT_KEY_HEADER = "x-become-account-key";
 const ACCOUNT_KEY = /^[A-Za-z0-9_-]{43}$/;
 
+/**
+ * BECOME's Chrome extension (extension/, its ID from extension/identity.json). Its requests carry this Origin, and
+ * FeltKit refuses a change from any origin but the server's own unless the app names it (auth.trustedOrigins). Naming it
+ * trusts the origin, never a caller: the account key below still decides who is asking.
+ */
+export const EXTENSION_ORIGIN = "chrome-extension://aeehphodfokllflgciepbonnkknimkii";
+/**
+ * `auth.trustedOrigins` is newer than the FeltKit this project pins (0.6.13), which ignores it: until the pin moves to a
+ * FeltKit that declares it, it is typed here. The extension's account then works only against that newer FeltKit.
+ */
+type Auth = NonNullable<Parameters<typeof feltkit>[0]["auth"]> & { trustedOrigins?: readonly string[] };
+const auth: Auth = {
+  // The key has 256 bits of entropy, so its digest is a safe identifier: it cannot be guessed or reversed.
+  authenticate: ({ headers }) => {
+    const key = headers[ACCOUNT_KEY_HEADER];
+    if (!key || !ACCOUNT_KEY.test(key)) return null;
+    return { id: `acct_${bytesToHex(sha256(utf8ToBytes(key)))}`, type: "user", roles: ["person"] };
+  },
+  trustedOrigins: [EXTENSION_ORIGIN],
+};
+
 export const app = feltkit({
   name: "become",
   displayName: "BECOME",
   description: "Optional encrypted backup for the BECOME iOS app.",
   roles: { person: ["account.*", "backup.*"] },
-  auth: {
-    // The key has 256 bits of entropy, so its digest is a safe identifier: it cannot be guessed or reversed.
-    authenticate: ({ headers }) => {
-      const key = headers[ACCOUNT_KEY_HEADER];
-      if (!key || !ACCOUNT_KEY.test(key)) return null;
-      return { id: `acct_${bytesToHex(sha256(utf8ToBytes(key)))}`, type: "user", roles: ["person"] };
-    },
-  },
+  auth,
   // Deleted ciphertext also leaves FeltDB's operation history once this many newer writes exist (the minimum).
   history: { retainOperations: 1000 },
   activity: { record: "errors", retain: 500 },
