@@ -243,6 +243,38 @@ Not covered there: a text node whose `.data` changes after it is in the `<style>
 - Then BECOME's "deleted words are gone" test passes against `store:*` in both hosts.
 - Until then, the extension host does not keep BECOME's deletion promise, and must not be described as keeping it.
 
+### M2 results (2026-12-29)
+
+**In FeltDB: done** (`rkendel1/flow_db` `7d1e134`, branch `claude/keen-rubin-25sonk`, task FDB-0045; not merged or
+released). This is the existing IndexedDB runtime, the one AppBoundry's browser host uses, gaining the contract the
+memory and file runtimes already have. No new runtime and no new API:
+- `journal.retainOperations` at open, and `db.compact({ retainOperations })`;
+- changes older than the window are deleted with their values, inside each commit's own IndexedDB transaction;
+- a durable floor; `OPERATIONS_PRUNED` below it; `revision()` monotonic; refused for a store with sync peers;
+- transaction-id retention is still unimplemented in the browser, and `capabilities()` now says so.
+
+Evidence [verified]:
+- FeltDB's shared retention test runs unchanged on the browser runtime.
+- New: with `retainOperations: 0`, a deleted or overwritten value is in **no** IndexedDB object store. 6 of the new
+  tests failed before the change.
+- All 11 core test files that run the browser runtime pass (174 tests).
+- FeltDB's record and contract checks pass.
+
+**Not yet in effect for BECOME.** Three steps remain, each in another repository:
+1. **FeltKit: the artifact drops the app's history retention.** BECOME declares `history: { retainOperations: 1000 }`
+   (`feltkit/app.ts`). Its `.app` manifest has no such field, and doesn't list it under `omitted` [verified on
+   `dist/m0/become.app`]. So no AppBoundry host can apply what the app declared. The artifact should carry it, or at
+   least say it was omitted.
+2. **AppBoundry: its hosts must open FeltDB with that retention.** The browser host opens its store at
+   `appboundry-browser/extension/src/app.ts:43` (`createFeltDB({ browser: true, namespace })`), with no `journal`.
+   - `appboundry-host/src/backup.ts:75` lists collections with `exportOperations(0)`, which retention turns into
+     `OPERATIONS_PRUNED`.
+   - That needs `listCollections()` before retention can be enabled on `appboundry run`.
+3. **A FeltDB release** with FDB-0045, and AppBoundry's `@feltdb/core` pin moved to it (it pins 0.27.0).
+
+**Physical layer, outside FeltDB:** Chrome's IndexedDB (LevelDB) keeps removed entries in its files until it compacts
+them (measured earlier: 1 of 7 files right after a deletion).
+
 **M3. Recordings (D2).**
 - **Exit:** a take is recorded (fake device), measured and mixed with a background sound through host-held files.
   Playback advances.
