@@ -261,7 +261,12 @@ Evidence [verified]:
 - FeltDB's record and contract checks pass.
 
 **Not yet in effect for BECOME.** Three steps remain, each in another repository:
-1. **FeltKit: the artifact drops the app's history retention.** BECOME declares `history: { retainOperations: 1000 }`
+1. **FeltKit: fixed** (`rkendel1/feltkit` `1ba3a77`, branch `claude/keen-rubin-25sonk`; no PR yet) [verified in
+   FeltKit's tests]. The manifest now carries `state.history.retainOperations`, computed as FeltKit's server computes it.
+   FeltKit's reference artifact host applies it: 1,010 writes against a 1,000 window trim history, while every record
+   stays. AppBoundry's parser ignores unknown fields, so current hosts accept the artifact unchanged. What follows was
+   the finding:
+   **FeltKit: the artifact drops the app's history retention.** BECOME declares `history: { retainOperations: 1000 }`
    (`feltkit/app.ts`). Its `.app` manifest has no such field, and doesn't list it under `omitted` [verified on
    `dist/m0/become.app`]. So no AppBoundry host can apply what the app declared. The artifact should carry it, or at
    least say it was omitted.
