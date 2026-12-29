@@ -245,8 +245,8 @@ Not covered there: a text node whose `.data` changes after it is in the `<style>
 
 ### M2 results (2026-12-29)
 
-**In FeltDB: done** (`rkendel1/flow_db` `7d1e134`, branch `claude/keen-rubin-25sonk`, task FDB-0045; not merged or
-released). This is the existing IndexedDB runtime, the one AppBoundry's browser host uses, gaining the contract the
+**In FeltDB: done** (task FDB-0045, rkendel1/flow_db#538, merged as `ece1e4b` with all 30
+checks passing; not yet released). This is the existing IndexedDB runtime, the one AppBoundry's browser host uses, gaining the contract the
 memory and file runtimes already have. No new runtime and no new API:
 - `journal.retainOperations` at open, and `db.compact({ retainOperations })`;
 - changes older than the window are deleted with their values, inside each commit's own IndexedDB transaction;
@@ -261,7 +261,7 @@ Evidence [verified]:
 - FeltDB's record and contract checks pass.
 
 **Not yet in effect for BECOME.** Three steps remain, each in another repository:
-1. **FeltKit: fixed** (`rkendel1/feltkit` `1ba3a77`, branch `claude/keen-rubin-25sonk`; no PR yet) [verified in
+1. **FeltKit: fixed** (rkendel1/feltkit#312, merged as `31c2939`; not yet released) [verified in
    FeltKit's tests]. The manifest now carries `state.history.retainOperations`, computed as FeltKit's server computes it.
    FeltKit's reference artifact host applies it: 1,010 writes against a 1,000 window trim history, while every record
    stays. AppBoundry's parser ignores unknown fields, so current hosts accept the artifact unchanged. What follows was
