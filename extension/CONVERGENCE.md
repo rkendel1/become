@@ -223,11 +223,17 @@ The AppBoundry session fixed the three M0 frame gaps on `rkendel1/appboundry` br
 | `extension/m0/m0.e2e.cjs` | 3 of 3. Assertions updated: BECOME renders; `confirm()` reaches the person and "Delete identity" deletes |
 | `extension/m1/m1.e2e.cjs` | 3 of 3, now including **Erase in the extension** (every collection empty afterwards) |
 
-**Still a gap there: the icon font.** expo-font writes `@font-face{src:url("/assets/…ttf")}` into
-`<style id="expo-generated-fonts">` with `CSSStyleSheet.insertRule`, or as a text node in that element
-(`expo-font/build/ExpoFontLoader.web.js`, `_createWebStyle`). The branch maps `FontFace(...)` and CSS in other places,
-not that, so the font still 404s at the extension's own origin (`document.fonts`: `MaterialSymbols_400Regular error`).
-Reported to that session.
+**The icon font, fixed after a second round** [verified]. expo-font writes `@font-face{src:url("/assets/…ttf")}` into
+`<style id="expo-generated-fonts">` with `CSSStyleSheet.insertRule` (`expo-font/build/ExpoFontLoader.web.js`), which
+`485c478` did not map, so the font 404'd. AppBoundry `e1ae856` (PR 261) maps `url(...)` in `insertRule`,
+`replace`/`replaceSync`, text nodes added to a `<style>`, and a `<style>`'s `textContent`.
+
+With BECOME's artifact on `e1ae856`:
+- `document.fonts` shows `MaterialSymbols_400Regular loaded`, and the 404 is gone;
+- the tab icons and the settings gear render;
+- M0 3 of 3 (now asserting the font loads), M1 3 of 3.
+
+Not covered there: a text node whose `.data` changes after it is in the `<style>`.
 
 `extension/m0/appboundry-frame-classic-scripts.patch` is kept only as the record of what M0 needed.
 

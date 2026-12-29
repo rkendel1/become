@@ -61,12 +61,11 @@ test("in the extension: installs, renders in the sandboxed frame, and the screen
     const seen = await journey(app.frame(), app.page);
     assert.equal(seen.identity, "The calm leader");
     assert.match(seen.draft, /\S/);
-    // M0's frame gaps, fixed on AppBoundry's claude/browser-frame-fixes-1798512988 (485c478): deleting asks, and deletes.
+    // M0's frame gaps, fixed on AppBoundry's claude/browser-frame-fixes-1798512988 (485c478, e1ae856): deleting asks, and deletes.
     assert.equal(seen.confirmAsked, true, "confirm() reaches the person (allow-modals)");
     assert.equal(seen.deleted, true);
-    // Still a gap there: expo-font writes `@font-face{src:url("/assets/…")}` with CSSStyleSheet.insertRule (or a text node
-    // in its <style>), which the frame does not map, so the font 404s at the extension's origin.
-    assert.notEqual(seen.iconFont, "loaded", "the icon font still does not load in the frame (insertRule)");
+    // expo-font's `@font-face` added by CSSStyleSheet.insertRule: mapped to the asset since AppBoundry e1ae856.
+    assert.equal(seen.iconFont, "loaded", "the icon font loads in the frame");
     // Persistence: since M1 the records are the artifact's (extension/m1/m1.e2e.cjs asserts reload and restart).
   } finally { await ext.close(); }
 });
