@@ -27,6 +27,13 @@ const args = process.argv.slice(2);
 const option = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const out = join(root, option("--out") ?? join("dist", "extension"));
 const instance = option("--instance") ?? "";
+/**
+ * `--app-frontend`: build the same screens as the frontend of an AppBoundry `.app` instead of an extension
+ * (extension/CONVERGENCE.md, M0). FeltKit's own generated entry (no extension host, which needs chrome.* and IndexedDB,
+ * neither of which an artifact's sandboxed frame has), one bundle (EXPO_NO_BUNDLE_SPLITTING: the frame cannot load a chunk
+ * injected at run time), and no IndexedDB flush: until M1 moves the store behind the artifact, its state is in memory.
+ */
+const appFrontend = args.includes("--app-frontend");
 if (instance && !/^(https:\/\/[^/@]+|http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?)\/?$/.test(instance)) throw new Error(`--instance must be https://host, or http://localhost for this machine: ${instance}`);
 
 /** Expo SDK 58's own versions for its web target (expo/bundledNativeModules.json), pinned. */
@@ -50,7 +57,7 @@ for (const f of ["host.tsx", "app.json", "tsconfig.json", "package-lock.json"]) 
 copyFileSync(join(generated, "metro.config.js"), join(project, "metro.feltkit.js"));
 for (const f of ["app.config.js", "babel.config.js"]) copyFileSync(join(root, "native", "host", f), join(project, f));
 copyFileSync(join(here, "host", "metro.config.js"), join(project, "metro.config.js"));
-copyFileSync(join(here, "host", "index.ts"), join(project, "index.ts"));
+copyFileSync(appFrontend ? join(generated, "index.ts") : join(here, "host", "index.ts"), join(project, "index.ts"));
 const pkg = JSON.parse(readFileSync(join(generated, "package.json"), "utf8"));
 pkg.name = "become-extension";
 pkg.dependencies = { ...pkg.dependencies, ...WEB };
@@ -76,7 +83,16 @@ run(join(project, "node_modules", ".bin", "tsc"), ["-p", join(project, "tsconfig
 // 3. The app, for the web.
 const web = join(project, "dist-web");
 rmSync(web, { recursive: true, force: true });
-run(join(project, "node_modules", ".bin", "expo"), ["export", "--platform", "web", "--output-dir", web, "--clear"], project, { EXPO_PUBLIC_FELTKIT_URL: instance, NODE_ENV: "production" });
+run(join(project, "node_modules", ".bin", "expo"), ["export", "--platform", "web", "--output-dir", web, "--clear"], project, { EXPO_PUBLIC_FELTKIT_URL: instance, NODE_ENV: "production", ...(appFrontend ? { EXPO_NO_BUNDLE_SPLITTING: "1", BECOME_FRONTEND: "app" } : {}) });
+
+if (appFrontend) {
+  rmSync(out, { recursive: true, force: true });
+  cpSync(web, out, { recursive: true });
+  rmSync(join(out, "metadata.json"), { force: true });
+  copyFileSync(join(here, "static", "pcm-capture.js"), join(out, "pcm-capture.js"));
+  console.log(`\nBECOME's frontend for a .app: ${out}`);
+  process.exit(0);
+}
 
 // 4. The extension around it.
 rmSync(out, { recursive: true, force: true });

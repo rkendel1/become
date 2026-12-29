@@ -31,7 +31,8 @@ const SUBSTITUTES = {
   "react-native-web/dist/exports/Linking": "linking.ts",
 };
 /** A project module wrapped, not replaced: the wrapper imports the original. */
-const WRAPPED = { [path.join(project, "shared", "feltdb-state.ts")]: "feltdb-state.ts" };
+// The `.app` frontend (extension/build.mjs --app-frontend) has no IndexedDB to flush to: it keeps the original.
+const WRAPPED = process.env.BECOME_FRONTEND === "app" ? {} : { [path.join(project, "shared", "feltdb-state.ts")]: "feltdb-state.ts" };
 
 const fromApp = (origin) => app.some((prefix) => origin === prefix || origin.startsWith(prefix));
 const previous = config.resolver.resolveRequest;

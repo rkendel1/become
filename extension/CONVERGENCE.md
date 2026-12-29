@@ -108,6 +108,61 @@ the lazy chunk fails and FeltDB cannot open (no IndexedDB). Both are confirmatio
   the sandbox (§2).
 - Settles G1, and whether IndexedDB exists in the frame.
 
+### M0 results (2026-12-29)
+
+Executed: `extension/m0/m0.e2e.cjs`, in headless Chromium. Both hosts were built from `rkendel1/appboundry` at
+`5d98bdf` (the PR 260 branch).
+
+**The artifact [verified].**
+- `node extension/build.mjs --app-frontend` builds the same screens as a single bundle: 795 modules, 1.8 MB, no lazy
+  chunk (`EXPO_NO_BUNDLE_SPLITTING=1`).
+- `node extension/m0/build-app.mjs` passes that to FeltKit 0.6.13's own `buildAppBoundry` as the frontend.
+- Result: `become.app`, 20 MB: 5 functions, 2 collections, 21 hashed frontend files, entry `index.html`.
+- `appboundry run` verified it ("manifest, module.wasm, program section and 21 frontend files verified").
+- Two deviations from `feltkit build --target appboundry`:
+  - the client directory: FeltKit's CLI has no option for it;
+  - the account-key hook removed (G2).
+
+**On `appboundry run` [verified]:**
+- The backend's functions work for a host-session user (`account:status`, `account:create`).
+- The frontend renders over HTTP and the screens work: Home, the identity form, an identity saved, a drafted script.
+- The icon font loads. Deleting asks first and deletes.
+
+**In the extension [verified]:**
+- The artifact installs ("BECOME 1.0.0 installed.").
+- **As built at `5d98bdf`, nothing renders:** the bundle fails with `SyntaxError: Identifier 'location' has already
+  been declared`.
+  - The frame treats any `.js` asset whose first 4 KB contain the word `import` or `export` as an ES module, and
+    prepends `const location = …` (`frontend-frame.ts` line 138).
+  - BECOME's bundle is classic: `index.html` loads it without `type="module"`. The word comes from a string in Metro's
+    runtime, `"[unknown optional import]"`.
+  - With a three-line frame change, the screens render and work as on `appboundry run`. The change: a script the entry
+    loads without `type="module"` is never given the prelude (`extension/m0/appboundry-frame-classic-scripts.patch`;
+    applied only locally, not committed; owned by the AppBoundry branch).
+  - Reverting it makes the test fail again: verified.
+- **Icons are blank.** Expo loads the Material Symbols font through `FontFace` with an absolute `/assets/…` URL. The
+  frame maps `fetch`, HTML attributes and `src` assignments to blobs, but not that, so the font 404s at the
+  extension's own origin. A frame gap.
+- **Confirmations are dead.** Chrome logs "Ignored call to 'confirm()'… the 'allow-modals' keyword is not set", so
+  "Delete identity" does nothing.
+- **Nothing persists.** After a reload, the identity is gone. That's the expected M0 behavior: the frame has no
+  storage, and M1 moves the store behind the artifact.
+- **The frontend's FeltKit client** (FeltKit's generated host, built without an instance) tries
+  `http://localhost:3000/api/session`, and the sandbox blocks it (`connect-src 'none'`). The app opens offline, as
+  designed. In a `.app`, that client must address the artifact's own `/api` instead: M1.
+
+**What M0 settled:**
+- G1 packaging works with Expo's single-bundle switch, plus one frame fix for classic scripts.
+- The relative-chunk problem does not arise.
+- Neither runtime needed a redesign.
+
+**For the AppBoundry owner** (the frame):
+1. Classic scripts (the patch).
+2. `FontFace` and CSS `url()` to blobs.
+3. `allow-modals` / `allow-downloads`, or host capabilities for them.
+
+**For FeltKit:** a client-directory option for `--target appboundry`.
+
 **M1. State behind the artifact.**
 - Add `store:*` to `feltkit/`, and a `State` adapter over `/api` that the web build selects at the existing Metro
   boundary.
@@ -144,7 +199,9 @@ One `.app`, built by one command from BECOME's repository at one commit, passes:
    (fake device), mix, play, reflection, routine, export, legal, erase. The same IDs as the Simulator journey and path
    A's `journey.test.mjs`.
 3. **Equal results to the reference runs.** The same records, drafts, level verdicts and mix lengths as path A and as
-   `appboundry run`, compared from data, not screenshots.
+   `appboundry run`, compared from data, not screenshots. The first draft is seeded by the clock
+   (`native/screens/script.tsx`: `Date.now() % 997`, by design), so the comparison fixes the clock or the seed.
+   Different drafts across hosts are otherwise expected (seen in M0).
 4. **Lifecycle.**
    - offline start;
    - restart recovery (a page closed during a commit; a browser restart);
