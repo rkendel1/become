@@ -93,6 +93,13 @@ test("in the extension: the journey's records are kept by the host, and survive 
     for (let i = 0; i < 40 && !app.frame(); i++) await app.page.waitForTimeout(250);
     await app.frame().getByText("The calm leader").first().waitFor({ timeout: 20_000 });
     assert.deepEqual(await records(async (n, a) => (await app.call(n, a)).value), fromExtension.records, "the same records after the restart");
+    // Erase, in the frame: confirm() reaches the person on AppBoundry's frame-fixes branch (allow-modals).
+    const f = app.frame();
+    app.page.on("dialog", (d) => void d.accept());
+    await f.getByTestId("settings").filter({ visible: true }).first().click();
+    await f.getByTestId("erase").filter({ visible: true }).first().click();
+    await f.getByTestId("first-identity").filter({ visible: true }).first().waitFor({ timeout: 20_000 });
+    for (const kind of KINDS) assert.deepEqual((await app.call("store:all", { collection: kind })).value, [], `${kind}: erased in the extension`);
     assert.deepEqual([...new Set(app.errors)].filter((e) => !/localhost:3000|ERR_FILE_NOT_FOUND|Content Security Policy/.test(e)), [], "no errors beyond the known M0 gaps");
   } finally { await ext.close(); }
 });

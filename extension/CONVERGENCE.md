@@ -204,7 +204,7 @@ Executed: `extension/m0/m0.e2e.cjs`, in headless Chromium. Both hosts were built
   passes.
 
 **Not covered, or still open:**
-- **Erase in the extension:** the frame ignores `confirm()` (M0), so it was exercised only on `appboundry run`.
+- **Erase in the extension:** exercised once AppBoundry's frame-fixes branch enabled `confirm()` (see the next section).
 - **Deletion on disk:** `store:erase` and deletes remove records. The host's FeltDB on IndexedDB still keeps their
   values (D1/M2). `store:compact` does nothing; it can't.
 - **Reminders:** a routine is saved without one (an honest "not available").
@@ -212,6 +212,24 @@ Executed: `extension/m0/m0.e2e.cjs`, in headless Chromium. Both hosts were built
 - **Sign-in on `appboundry run`:** the test's page sends the person's session as an `Authorization` header. A real
   browser sign-in there (AppBoundry or AuthBoundry sessions) wasn't exercised.
 - **Who the person is:** in the extension, whoever installed it.
+
+### The M0 frame gaps, after AppBoundry's fixes (2026-12-29)
+
+The AppBoundry session fixed the three M0 frame gaps on `rkendel1/appboundry` branch `claude/browser-frame-fixes-1798512988`
+(`485c478`, on PR 260; not merged). Run against it, with **no local patch** [verified]:
+
+| Test | Result |
+| --- | --- |
+| `extension/m0/m0.e2e.cjs` | 3 of 3. Assertions updated: BECOME renders; `confirm()` reaches the person and "Delete identity" deletes |
+| `extension/m1/m1.e2e.cjs` | 3 of 3, now including **Erase in the extension** (every collection empty afterwards) |
+
+**Still a gap there: the icon font.** expo-font writes `@font-face{src:url("/assets/…ttf")}` into
+`<style id="expo-generated-fonts">` with `CSSStyleSheet.insertRule`, or as a text node in that element
+(`expo-font/build/ExpoFontLoader.web.js`, `_createWebStyle`). The branch maps `FontFace(...)` and CSS in other places,
+not that, so the font still 404s at the extension's own origin (`document.fonts`: `MaterialSymbols_400Regular error`).
+Reported to that session.
+
+`extension/m0/appboundry-frame-classic-scripts.patch` is kept only as the record of what M0 needed.
 
 **M2. Deletion and retention (D1): FeltDB work, known to be needed.**
 - **Exit:** a FeltDB change: the IndexedDB runtime keeps no deleted values (compaction, or no values in its change
