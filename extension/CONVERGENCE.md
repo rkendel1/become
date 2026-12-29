@@ -1,6 +1,6 @@
 # One BECOME `.app`: a convergence plan for the two extension experiments
 
-Written 2026-12-29.
+Written 2026-12-29. Updated the same day with the AppBoundry session's answers (its branch at `5d98bdf`).
 
 **Goal.** One artifact, `manifest.json` + `module.wasm` + `assets/`, built from BECOME's source:
 
@@ -44,8 +44,9 @@ Neither path is the target. A has the product but no artifact; B has the artifac
 - `connect-src 'none'`;
 - `localStorage` and `sessionStorage` replaced by in-memory maps for the frame's lifetime.
 
-So the frontend has no durable storage. IndexedDB in that origin is presumably unavailable or throwaway too
-[hypothesis; first test in M0]. BECOME's local data can't stay in the frontend.
+So the frontend has no durable storage. IndexedDB is refused in that origin [verified by the AppBoundry session:
+`appboundry` `test/e2e/extension.e2e.cjs`, "isolation" (origin "null", no `chrome.*`, `indexedDB.open` and `fetch`
+refused)]. BECOME's local data can't stay in the frontend.
 
 **Options:**
 
@@ -67,7 +68,7 @@ So the frontend has no durable storage. IndexedDB in that origin is presumably u
 
 | # | Question | Why it matters | How to settle it |
 | --- | --- | --- | --- |
-| D1 | Does the host's FeltDB keep deleted words? | BECOME promises deleted words leave the disk (its test "compaction rewrites the files"). Path A found FeltDB's IndexedDB runtime logs every written value with no compaction or `retainOperations` [verified in `@feltdb/core` 0.27 `indexeddb-db.js`, `db.js`]. Path B's host stores through FeltDB on IndexedDB [reported by that session] | Run BECOME's deletion test against `store:*` in the extension host and on `appboundry run`; read what each FeltDB runtime retains. If it keeps values, that is a FeltDB retention fix (FeltDB's, not the runtime's), or a documented weakening that you accept |
+| D1 | Does the host's FeltDB keep deleted words? **Yes, in the extension host** [code, confirmed by both sessions] | BECOME promises deleted words leave the disk (its test "compaction rewrites the files"). The extension host commits through `db.transaction` (`CollectionHost`). FeltDB 0.27's IndexedDB runtime writes every value on that path into its `changes` store and never prunes it (`indexeddb-db.js` around line 239). Only the single-mutation path prunes, and it keeps the last 10,000. Not yet measured on disk | A FeltDB change, which no artifact can make: compaction for the IndexedDB runtime, or no values kept in its change log. With its own test. Then BECOME's deletion test against `store:*` in both hosts. `appboundry run` (FeltDB's Node runtime, which compacts) is still to be checked |
 | D2 | Where do recordings (WAV, megabytes each) live? | They are files beside FeltDB today, not records. The studio reads them at any offset while mixing | Find what the AppBoundry host offers for files (FeltKit's file-link contract is served by `web.ts`: `POST /api/files/<link>`) [code]. Measure a 45-minute take. Until settled, this is the largest unknown |
 | D3 | Is the iPhone still local-first? | Option 1 changes only the `.app`'s `State` adapter; the iPhone keeps its own | The existing iOS suite and `npm test` stay unchanged and green |
 | D4 | One writer | Path A needed a Web Lock because two pages each held a copy. With the host owning state, every page is a client of one store | A two-page test in the host |
@@ -76,27 +77,30 @@ So the frontend has no durable storage. IndexedDB in that origin is presumably u
 
 | # | Gap | Evidence | Plan |
 | --- | --- | --- | --- |
-| G1 | **Frontend packaging.** The AppBoundry build copies `options.client` (normally `dist/client`, Vite) into `assets/` and hashes it (`feltkit packages/sdk/src/appboundry/build.ts` around line 1035) [code] | Expo's export is a classic `<script>` bundle; its one lazy chunk (`feltdb_wasm`) and its assets load by **absolute** paths (`/_expo/static/js/web/…`, `/assets/…`) [verified in `dist/extension`]. The frame maps absolute asset URLs to `blob:` URLs and rewrites later `src` assignments; it refuses only relative module imports [code] | Point the artifact build at the Expo export. **Expect no relative-chunk problem**; confirm in M0 before changing anything. Don't change the runtime for Expo unless M0 shows the asset model cannot load it |
+| G1 | **Frontend packaging.** The AppBoundry build copies `options.client` (normally `dist/client`, Vite) into `assets/` and hashes it (`feltkit packages/sdk/src/appboundry/build.ts` around line 1035) [code] | Expo's export is a classic `<script>` bundle; its one lazy chunk (`feltdb_wasm`) and its assets load by **absolute** paths (`/_expo/static/js/web/…`, `/assets/…`) [verified in `dist/extension`]. The frame rewrites the entry HTML's static `src`/`href` before the document is written [verified with Frame]. A script element created at run time is rewritten only by a `MutationObserver`, after insertion, when the browser has already started fetching it [code, the AppBoundry session]. **The lazy chunk would probably 404 first** [hypothesis] | Point the artifact build at the Expo export, then in M0 try, in order: (a) **an export with no lazy chunk.** It is FeltDB's WASM backend, which BECOME does not use, and once data moves behind the artifact (§2) the frontend no longer loads FeltDB at all. (b) Only if needed: intercepting `HTMLScriptElement.prototype.src`/`setAttribute` in the frame, small and offered by the AppBoundry session. Web fonts from a CDN are blocked (`connect-src 'none'`), as on `appboundry run` |
 | G2 | **Identity.** FeltKit refuses `--target appboundry` for `auth.authenticate` (`build.ts:553`) [verified: `feltkit build --target appboundry` on BECOME exits 1] | Two different identities are mixed up today. The **local person** is already provided by the host (`local_<uuid>`, path B) and is all local data needs. The **backup account** (account key → remote instance) is a second, remote concern | For the `.app`, local data uses the host principal and no hook. Scope the remote backup **out** of the first acceptance, as an iOS build without a server address already does. Decide later: FeltKit identity hooks for the AppBoundry target, or BECOME backups on AppBoundry/AuthBoundry sessions. This is your call, recorded as a decision |
 | G3 | **Phone capabilities inside a sandboxed frontend** | Path A used `chrome.*` and page APIs from a privileged extension page. A sandboxed frontend has none of them [code] | Each becomes a host capability, per path B §8's proposal: AppPort providers the extension hosts, granted per application. Inventory below |
 | G4 | **Marketing pages as the frontend** | BECOME's `index.html` is the landing page, and `dist/client` is what the AppBoundry build packages today | The `.app`'s frontend is the app. The landing page stays the website (`vercel.json`) |
 
-**Capabilities a sandboxed BECOME would need.** Every row is [hypothesis] until tested inside the frame.
+**Capabilities a sandboxed BECOME would need.** Untested inside the frame unless marked. The frame's sandbox tokens are
+`allow-scripts allow-forms` [code]. Chrome forbids only `allow-same-origin` for a sandbox page, so adding
+`allow-downloads` or `allow-modals` is a one-line manifest change [code, untested].
 
 | Capability | Path A used | In a sandboxed frame |
 | --- | --- | --- |
-| Microphone | `getUserMedia` + AudioWorklet | Needs the frame's `allow="microphone"` and a permission prompt an opaque origin may not get. Worklet code from `blob:` is allowed by the sandbox CSP |
+| Microphone | `getUserMedia` + AudioWorklet | The frame's `<iframe>` (`app.html`) has no `allow` attribute, and nothing delegates the permission [code]. Whether Chrome prompts an opaque-origin document inside an extension page is untested. Likely answer: capture on the privileged page, with the audio handed to the frontend, as a host capability. Worklet code from `blob:` is allowed by the sandbox CSP |
 | Playback | `<audio>` with `blob:` | Allowed (`media-src blob:`); background play is a host question |
 | Reminders | `chrome.alarms`, `chrome.notifications` in the service worker | Unavailable: a host capability (`browser.notifications.show` plus scheduling) |
 | Recovery code (Keychain role) | `chrome.storage.local` | Unavailable; only needed with the account (G2) |
-| Export ("share") | an `<a download>` | The sandbox lacks `allow-downloads`: a host capability (`browser.downloads.save`) |
-| Confirm dialogs | `window.confirm` | The sandbox lacks `allow-modals`: test; otherwise an in-app dialog in the runtime adapter |
+| Export ("share") | an `<a download>` | Blocked without `allow-downloads` [code]: either that token or a host capability (`browser.downloads.save`) |
+| Confirm dialogs | `window.confirm` | Blocked without `allow-modals` [code]: that token, or an in-app dialog in the runtime adapter. BECOME confirms every deletion with it |
 
 ## 4. Milestones
 
 Each milestone ends with a test, not a build.
 
-**M0. Packaging spike** (days, no new architecture).
+**M0. Packaging spike** (days, no new architecture). Expected outcome, from the AppBoundry session's code reading:
+the lazy chunk fails and FeltDB cannot open (no IndexedDB). Both are confirmations, not new risks.
 - Put the existing Expo web export (from `extension/build.mjs`, step 3) into the `assets/` of BECOME's hookless
   backend artifact. Load it in path B's extension. Run the same artifact on `appboundry run`.
 - **Exit:** the shell renders. If not, the exact refusal: a chunk that doesn't load, a font, a CSP violation.
@@ -112,9 +116,11 @@ Each milestone ends with a test, not a build.
     the extension host **and** on `appboundry run`, with identical records;
   - `npm test` and the iOS bundle are unchanged.
 
-**M2. Deletion and retention (D1).**
-- **Exit:** BECOME's "deleted words are gone" test passes against the host's FeltDB in both hosts, or a named FeltDB
-  change exists with its own test.
+**M2. Deletion and retention (D1): FeltDB work, known to be needed.**
+- **Exit:** a FeltDB change: the IndexedDB runtime keeps no deleted values (compaction, or no values in its change
+  log), with its own test in `flow_db`.
+- Then BECOME's "deleted words are gone" test passes against `store:*` in both hosts.
+- Until then, the extension host does not keep BECOME's deletion promise, and must not be described as keeping it.
 
 **M3. Recordings (D2).**
 - **Exit:** a take is recorded (fake device), measured and mixed with a background sound through host-held files.
