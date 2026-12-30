@@ -51,6 +51,8 @@ await store.add("playlist", { name: "Mornings", sessionIds: [calm.id, focus.id] 
 await store.add("routine", { name: "Morning", sessionId: calm.id, days: [2, 3, 4, 5, 6], hour: 7, minute: 30, enabled: true, notificationIds: [] });
 await store.add("reflection", { identityId: leader.id, sessionId: calm.id, answers: { where: "In the planning meeting. I waited, and Sam finished the thought.", different: "I asked what we were missing before I gave my view.", reinforce: "Slow first sentences." } });
 await store.set("focus", leader.id);
+// Only a build made for tests looks at this (native/lib/plans.ts).
+if (process.argv[3]) await store.set("test.tier", process.argv[3]);
 // Closes FeltDB without erasing: compaction ends the journal, and the lock names this folder's old holder.
 fs.rmSync(join(folder, "owner.lock"), { force: true });
 console.log(fs.readdirSync(folder), fs.readdirSync(audio).length, "audio files");

@@ -6,7 +6,7 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { layout, listen, RATE, readWav, render, wavHeader, type Source } from "../shared/audio.js";
-import { compose, firstPerson, QUALITY_NAMES, readingSeconds, secondLook } from "../shared/compose.js";
+import { compose, redrafted, firstPerson, QUALITY_NAMES, readingSeconds, secondLook } from "../shared/compose.js";
 import { AMBIENCES, DEFAULT_MIX, TEXT_KINDS, type Mode } from "../shared/model.js";
 import { daysLabel, daysListened, nextTime } from "../shared/routines.js";
 import { openState } from "../shared/feltdb-state.js";
@@ -204,4 +204,11 @@ test("routines know when they come round, and listening is counted without strea
 test("a quality can be a noun or an adjective, and the draft still reads as a sentence", () => {
   const body = compose({ ...blank, name: "x", traits: ["Playful", "Tenderness"] } as never, "identity", 5).body;
   assert.match(body, /I am practicing being playful and tenderness\./); assert.match(body, /practice being playful|what being playful looks/); assert.doesNotMatch(body, /practice playful/);
+});
+
+test("a different draft is different, even when the count lands on the words already there", () => {
+  const rich = { ...blank, traits: ["Composure", "Courage", "Focus"], behaviors: "listen before I speak" } as never;
+  const script = { mode: "identity" as const, minutes: 5 }, now = compose(rich, "identity", 5, "", 1).body, made = redrafted(rich, script, now);
+  assert.ok(made.body && made.body !== now); assert.equal(made.count, 2);
+  assert.notEqual(redrafted(rich, { ...script, drafts: made.count }, made.body).body, made.body);
 });

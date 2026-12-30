@@ -8,6 +8,8 @@ import { QUESTIONS, type QuestionId } from "../../shared/model";
 import { readable } from "../../shared/export";
 import { db, eraseEverything, remove, useDoc, useList, useSetting } from "../lib/db";
 import { backUp, createAccount, deleteAccount, explain, INSTANCE, restore, syncNow, useRecoveryCode } from "../lib/account";
+import { tier, usePlans } from "../lib/plans";
+import { PLANS } from "../../shared/plans";
 import { stop } from "../lib/player";
 import { clearAllReminders } from "../lib/reminders";
 import type { Props } from "../nav";
@@ -16,7 +18,7 @@ import { Button, confirm, done, Empty, Field, Group, Notice, Row, said, Screen, 
 export function Reflect({ navigation, route }: Props<"Reflect">) {
   const kept = useDoc("reflection", route.params.id), [answers, setAnswers] = useState<Partial<Record<QuestionId, string>>>(kept?.answers ?? {}), [problem, fail] = useState(""), identityId = kept?.identityId ?? route.params.identityId ?? null, identity = useDoc("identity", identityId), session = useDoc("session", kept?.sessionId ?? route.params.sessionId), script = useDoc("script", session?.scriptId);
   const said_ = Object.values(answers).some((a) => a?.trim());
-  const save = async () => { try { const fields = { answers, identityId: identity?.id ?? null, sessionId: session?.id ?? null }; if (kept) await db().patch("reflection", kept.id, fields); else await db().add("reflection", fields); done(); navigation.goBack(); } catch (e) { fail(said(e)); } };
+  const save = async () => { try { const fields = { answers, identityId: identity?.id ?? null, sessionId: session?.id ?? null, practiceId: kept?.practiceId ?? route.params.practiceId ?? null }; if (kept) await db().patch("reflection", kept.id, fields); else await db().add("reflection", fields); done(); navigation.goBack(); } catch (e) { fail(said(e)); } };
   return (
     <Screen footer={<Button testID="save-reflection" title="Save" disabled={!said_} onPress={save} />}>
       <Text tone="soft">{`${identity ? `As ${identity.name}. ` : ""}Answer one, or several. A few words are enough.`}</Text>
@@ -25,7 +27,7 @@ export function Reflect({ navigation, route }: Props<"Reflect">) {
       {kept ? <Group>
         {script && answers.change?.trim() ? <Row icon="doc.text" title="Change the script" detail={script.title} onPress={() => navigation.navigate("Script", { id: script.id })} /> : null}
         {answers.different?.trim() || answers.where?.trim() ? <Row icon="square.and.pencil" title="Make a script from this" onPress={() => navigation.navigate("NewScript", { identityId, mode: "reflection", context: (answers.different?.trim() || answers.where!.trim()).slice(0, 400) })} /> : null}
-        <Row icon="trash" tone="danger" title="Delete reflection" chevron={false} onPress={() => confirm("Delete this reflection?", "This cannot be undone.", "Delete", async () => { await remove("reflection", kept.id); navigation.goBack(); })} />
+        <Row testID="delete-reflection" icon="trash" tone="danger" title="Delete reflection" chevron={false} onPress={() => confirm("Delete this reflection?", "This cannot be undone.", "Delete", async () => { await remove("reflection", kept.id); navigation.goBack(); })} />
       </Group> : null}
     </Screen>
   );
@@ -37,7 +39,7 @@ export function Reflections({ navigation, route }: Props<"Reflections">) {
 }
 
 export function Settings({ navigation }: Props<"Settings">) {
-  const code = useRecoveryCode(), reflections = useList("reflection").length;
+  const code = useRecoveryCode(), reflections = useList("reflection").length, voices = useList("voice").length;
   const exportWords = async () => {
     const file = new File(Paths.cache, "BECOME, my words.txt");
     try { if (file.exists) file.delete(); file.create(); file.writeSync(readable(db().archive())); await Sharing.shareAsync(file.uri, { mimeType: "text/plain", UTI: "public.plain-text" }); } catch (e) { Alert.alert("Your words could not be exported", said(e)); } finally { if (file.exists) file.delete(); }
@@ -49,9 +51,10 @@ export function Settings({ navigation }: Props<"Settings">) {
   return (
     <Screen>
       {INSTANCE ? <Group><Row testID="account" icon="lock.icloud" title="Account" detail={code ? "Your words are backed up, encrypted" : "Optional. An encrypted backup of your words"} onPress={() => navigation.navigate("Account")} /></Group> : null}
-      <Section title="Yours"><Group>{reflections ? <Row icon="text.quote" title="Reflections" onPress={() => navigation.navigate("Reflections")} /> : null}<Row icon="bell" title="Routines" onPress={() => navigation.navigate("Routines")} /><Row testID="export" icon="square.and.arrow.up" title="Export my words" detail="Everything you have written, as text" chevron={false} onPress={exportWords} /></Group></Section>
+      <Section title="BECOME"><Group><Row testID="plans" icon="star" title="Plans" detail={PLANS[tier(usePlans())].name} onPress={() => navigation.navigate("Plans")} /><Row testID="voice" icon="waveform" title="My AI voice" detail={voices ? "Ready" : "Not set up"} onPress={() => navigation.navigate("Voice")} /></Group></Section>
+      <Section title="Yours"><Group>{reflections ? <Row testID="reflections" icon="text.quote" title="Reflections" onPress={() => navigation.navigate("Reflections")} /> : null}<Row icon="bell" title="Routines" onPress={() => navigation.navigate("Routines")} /><Row testID="export" icon="square.and.arrow.up" title="Export my words" detail="Everything you have written, as text" chevron={false} onPress={exportWords} /></Group></Section>
       <Section title="About"><Group><Row testID="privacy" icon="hand.raised" title="Privacy Policy" onPress={() => navigation.navigate("Legal", { page: "privacy" })} /><Row testID="terms" icon="doc.plaintext" title="Terms of Service" onPress={() => navigation.navigate("Legal", { page: "terms" })} /><Row icon="questionmark.circle" title="Support" onPress={() => navigation.navigate("Legal", { page: "support" })} /></Group></Section>
-      <Section title="Start over"><Group><Row testID="erase" icon="trash" tone="danger" title="Delete everything" detail={code ? "All words and recordings on this iPhone, and your account" : "All words and recordings on this iPhone"} chevron={false} onPress={() => confirm("Delete everything?", `Every identity, script, recording and reflection on this iPhone is deleted${code ? ", and so is your account with its backup" : ""}. This cannot be undone.`, "Delete everything", erase)} /></Group></Section>
+      <Section title="Start over"><Group><Row testID="erase" icon="trash" tone="danger" title="Delete everything" detail={code ? "All words, recordings and your AI voice on this iPhone, and your account" : "All words, recordings and your AI voice on this iPhone"} chevron={false} onPress={() => confirm("Delete everything?", `Every identity, script, recording and reflection on this iPhone is deleted${code ? ", and so is your account with its backup" : ""}. This cannot be undone.${tier() === "free" ? "" : " Your subscription is not cancelled by this; do that in your Apple Account."}`, "Delete everything", erase)} /></Group></Section>
       <Text size="small" tone="faint" style={{ textAlign: "center", marginTop: 12 }}>{`BECOME ${Constants.expoConfig?.version ?? ""}\nBECOME is for reflection and practice. It is not medical or psychological care.`}</Text>
     </Screen>
   );

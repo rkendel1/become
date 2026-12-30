@@ -4,6 +4,7 @@ import { AudioModule, IOSOutputFormat, requestRecordingPermissionsAsync, setAudi
 import { File, FileMode, Paths } from "expo-file-system";
 import { layout, listen, RATE, readWav, render, type Source } from "../../shared/audio";
 import type { AmbienceId, Mix, Take } from "../../shared/model";
+import type { New } from "../../shared/store";
 import { audioFile, db, DRAFT_PREFIX, newId } from "./db";
 
 const SOUNDS: Record<Exclude<AmbienceId, "none">, number> = {
@@ -27,11 +28,11 @@ export const RECORDING: RecordingOptions = {
   ios: { outputFormat: IOSOutputFormat.LINEARPCM, audioQuality: 127, linearPCMBitDepth: 16, linearPCMIsBigEndian: false, linearPCMIsFloat: false },
   android: { outputFormat: "default", audioEncoder: "default" }, web: {},
 };
-export async function readyToRecord(recorder: AudioRecorder) {
+export async function readyToRecord(recorder: AudioRecorder, prefix = DRAFT_PREFIX) {
   const { granted } = await requestRecordingPermissionsAsync();
   if (!granted) return false;
   await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: false, interruptionMode: "doNotMix" });
-  await recorder.prepareToRecordAsync({ ...RECORDING, fileName: `${DRAFT_PREFIX}${Date.now()}` });
+  await recorder.prepareToRecordAsync({ ...RECORDING, fileName: `${prefix}${Date.now()}` });
   // The phone's own microphone: a Bluetooth headset's call microphone would make the voice sound like a phone call.
   const own = recorder.getAvailableInputs().find((i) => /built-?in/i.test(i.type) || /iphone/i.test(i.name));
   if (own) recorder.setInput(own.uid);
@@ -48,6 +49,15 @@ export async function keepTake(uri: string, levels: Awaited<ReturnType<typeof me
   const file = `${newId()}.wav`, from = new File(uri);
   from.moveSync(audioFile(file));
   try { return await db().add("take", { ...take, file, seconds: levels.seconds, start: 0, end: levels.seconds, gain: levels.gain, peaks: levels.peaks }); }
+  catch (error) { audioFile(file).delete(); throw error; }
+}
+
+/** Keep a time in front of the mirror, with its sound when there is any. */
+export async function keepPractice(practice: Omit<New<"practice">, "file" | "spoken" | "pace" | "peaks">, sound: { uri: string; levels: Awaited<ReturnType<typeof measure>>; pace: number | null } | null) {
+  if (!sound) return db().add("practice", { ...practice, file: null, spoken: null, pace: null, peaks: [] });
+  const file = `${newId()}.wav`;
+  new File(sound.uri).moveSync(audioFile(file));
+  try { return await db().add("practice", { ...practice, file, spoken: sound.levels.spoken, pace: sound.pace, peaks: sound.levels.peaks }); }
   catch (error) { audioFile(file).delete(); throw error; }
 }
 

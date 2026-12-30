@@ -2,7 +2,7 @@
   "expo": {
     "name": "BECOME",
     "slug": "become",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "become",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "company.boundry.become",
       "appleTeamId": "8MVGQ35VMF",
-      "buildNumber": "10000",
+      "buildNumber": "10100",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "company.boundry.become",
-      "versionCode": 10000
+      "versionCode": 10100
     },
     "plugins": [
       "expo-secure-store"

@@ -16,7 +16,7 @@ const Header = ({ title, over, action }: { title: string; over?: string; action?
 export const listenTo = (n: Nav, session: Session, queue: Session[] = []) => { void play(session, queue.map((s) => s.id)); n.navigate("Player"); };
 export function SessionRow({ session, queue = [], detail }: { session: Session; queue?: Session[]; detail?: string }) {
   const n = go(), who = db().get("identity", session.identityId)?.name;
-  const p: RowProps = { title: session.title, detail: detail ?? [clock(session.seconds), who].filter(Boolean).join(" · "), left: <Voiceprint peaks={session.peaks} size={46} />, onPress: () => listenTo(n, session, queue), right: <IconButton icon="ellipsis" label={`Options for ${session.title}`} onPress={() => n.navigate("Recording", { id: session.id })} /> };
+  const p: RowProps = { title: session.title, detail: [detail ?? [clock(session.seconds), who].filter(Boolean).join(" · "), session.generated ? "AI voice" : null].filter(Boolean).join(" · "), left: <Voiceprint peaks={session.peaks} size={46} />, onPress: () => listenTo(n, session, queue), right: <IconButton icon="ellipsis" label={`Options for ${session.title}`} onPress={() => n.navigate("Recording", { id: session.id })} /> };
   return <Row {...p} />;
 }
 const day = (at: number) => new Date(at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -59,6 +59,7 @@ export function Home() {
         {sessions.length ? <Section title="Recent recordings" action="All" onAction={() => n.navigate("Tabs", { screen: "Listen" })}><Group>{sessions.slice(0, 3).map((s) => <SessionRow key={s.id} session={s} />)}</Group></Section> : null}
         {identities.length ? <Section title="Make something"><Group>
           <Row testID="new-script" icon="square.and.pencil" title="New script" onPress={() => n.navigate("NewScript", { identityId: focus?.id ?? null })} />
+          <Row testID="mirror" icon="person.crop.square" title="Practice in the mirror" detail="Say it to yourself, out loud" onPress={() => n.navigate("Mirror", { identityId: focus?.id ?? null })} />
           <Row testID="reflect" icon="text.quote" title="Reflect on today" detail={listened ? `You listened on ${listened} of the last 7 days` : undefined} onPress={() => n.navigate("Reflect", { identityId: focus?.id ?? null })} />
           <Row icon="person.badge.plus" title="New identity" onPress={() => n.navigate("EditIdentity", {})} />
         </Group></Section> : null}
