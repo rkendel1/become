@@ -1,4 +1,5 @@
 /** Recordings kept by the application's host (feltkit/audio.ts), in parts, as a `.app` frontend stores them. */
+import "./hosted.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";

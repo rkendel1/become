@@ -1,5 +1,5 @@
 import { s } from "@feltdb/feltkit";
-import { accounts, app, parts } from "./app.js";
+import { accounts, app, HOSTED_APP, parts } from "./app.js";
 import { forgetRecordings } from "./audio.js";
 import { records } from "./store.js";
 
@@ -43,7 +43,7 @@ export const remove = app.mutation({
     for (const account of await ctx.db.find(accounts, { owner })) await ctx.db.delete(accounts, account.id);
     // What the host kept for this key, for a `.app` frontend (store.ts, audio.ts): deleting the account takes it too.
     for (const record of await ctx.db.find(records, { owner })) await ctx.db.delete(records, record.id);
-    await forgetRecordings(ctx, owner);
+    if (HOSTED_APP) await forgetRecordings(ctx, owner);
     return { deleted: true };
   },
 });

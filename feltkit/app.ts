@@ -39,17 +39,26 @@ const auth: Auth = {
   trustedOrigins: [EXTENSION_ORIGIN],
 };
 
+/**
+ * Whether this server also keeps the records and recordings of an AppBoundry `.app` frontend (feltkit/store.ts,
+ * feltkit/audio.ts; extension/CONVERGENCE.md). Off unless the operator sets BECOME_HOSTED_APP=1, and never on a public
+ * server: any key can be made by anyone, so there they would let strangers store up to 64 MB a call. Off, a key has only
+ * what BECOME 1.0 offered: an account and its bounded backup. The `.app` build (extension/m0/build-app.mjs) turns it on
+ * in its own copy, since AppBoundry's guest has no environment to read.
+ */
+export const HOSTED_APP: boolean = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.BECOME_HOSTED_APP === "1";
+
 export const app = feltkit({
   name: "become",
   displayName: "BECOME",
   description: "Optional encrypted backup for the BECOME iOS app.",
-  roles: { person: ["account.*", "backup.*", "store.*", "files.read", "files.write", "files.delete"] },
+  roles: { person: ["account.*", "backup.*", ...(HOSTED_APP ? ["store.*", "files.read", "files.write", "files.delete"] : [])] },
   auth,
   // Deleted ciphertext also leaves FeltDB's operation history once this many newer writes exist (the minimum).
   history: { retainOperations: 1000 },
   activity: { record: "errors", retain: 500 },
-  // Recordings of a `.app` (feltkit/audio.ts): one file each through a file link, up to 64 MB.
-  services: { files: { maxBytes: 64 * 1024 * 1024 } },
+  // Recordings of a `.app` (feltkit/audio.ts): one file each through a file link, up to 64 MB. Only where HOSTED_APP.
+  ...(HOSTED_APP ? { services: { files: { maxBytes: 64 * 1024 * 1024 } } } : {}),
   quotas: { limit: 240, windowMs: 60_000, per: "principal" },
 });
 
