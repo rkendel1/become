@@ -72,3 +72,15 @@ test("two people on one host never see or change each other's records; nobody si
     await assert.rejects(t.query(api.store.all, { collection: "identity" }), { code: "UNAUTHORIZED" });
   } finally { await t.close(); }
 });
+
+test("the host keeps every kind the phone's Store has, so the two cannot drift apart", async () => {
+  const { KINDS } = await import("../shared/model.js");
+  const t = await createTestApp();
+  try {
+    const as = t.as(person("ada"));
+    for (const kind of [...KINDS, "setting"]) {
+      await as.mutation(api.store.commit, { operations: [{ collection: kind, id: `${kind}-1`, value: JSON.stringify({ id: `${kind}-1` }) }] });
+      assert.equal((await as.query(api.store.all, { collection: kind })).length, 1, `${kind} is kept`);
+    }
+  } finally { await t.close(); }
+});
