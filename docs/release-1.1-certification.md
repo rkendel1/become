@@ -6,7 +6,7 @@ be run here it says so and is not counted as passed.
 | | |
 | --- | --- |
 | **1.0 baseline** | `278ae9f` — the commit the submitted 1.0.0 builds were made from (`builds/ios/built-from.txt`). Mirror Mode (`18661a6`) came after it and is 1.1 work. |
-| **Release candidate** | `41e194a` on `claude/tender-dirac-ac2lwm`: `6123d80` + the fixes in section E (`4da93dc`) + the upgrade test (`41e194a`). Every result below that says "candidate" is from this one commit. |
+| **Release candidate** | `48d7c6c` on `claude/tender-dirac-ac2lwm`: `6123d80` + the fixes in section E (`4da93dc`, `48d7c6c`) + the upgrade test (`41e194a`). Every result below that says "candidate" is from this one commit. |
 | **Versions** | App `1.1.0`, build `10100`. `@feltdb/core 0.27.0`, `@feltdb/feltkit 0.6.13` — **the same as 1.0**, so FeltDB's storage format and FeltKit's runtime did not change between releases. |
 | **Assessed on** | Linux, Node 26.15.1 (the declared engine) and 22.24.0, ONNX Runtime (Node) 1.24.3 = the phone's version, Playwright Chromium. Not available here: macOS, Xcode, Simulator, StoreKit, a real iPhone. |
 
@@ -16,7 +16,7 @@ be run here it says so and is not counted as passed.
 
 ## A. 1.1 change inventory
 
-`git diff 278ae9f 41e194a`: 105+ files. Grouped by capability, from the code, not the commit messages.
+`git diff 278ae9f 48d7c6c`: 105+ files. Grouped by capability, from the code, not the commit messages.
 
 | # | Capability | Implementation | Since | Ships in the iOS app? |
 | --- | --- | --- | --- | --- |
@@ -49,26 +49,27 @@ the 1.1 App Store scope; they are in `extension/CONVERGENCE.md`. Nothing found i
 | C6 Legal | ✅ pages = source | — | ⚠️ live site early (F6) | — | — | — | ✅ | ⚠️ unreviewed (F7) | **PARTIALLY VERIFIED** |
 | C7 Screens | ⏳ Simulator (CI) | — | — | — | — | — | ✅ native typecheck | — | **see F CI** |
 | C8 Manifest | ✅ empty without server | — | ✅ | — | — | — | ✅ | — | **VERIFIED** |
-| C9 Server | ❌→✅ F1 fixed | ❌→✅ F2 fixed | ✅ isolation over HTTP · ❌ F3 open | ✅ | ⚠️ 64 MB in 5 s | ⚠️ F4 | — | — | **PARTIALLY VERIFIED** (not shipped) |
+| C9 Server | ❌→✅ F1 fixed | ❌→✅ F2 fixed | ✅ isolation over HTTP · ❌→✅ F3 off by default | ✅ | ⚠️ 64 MB in 5 s where hosted | ⚠️ F4 | — | ✅ one switch, documented | **VERIFIED** for a default server; hosted mode **PARTIALLY VERIFIED** (not shipped) |
 | C10 Extension | ✅ 17/17 in Chromium | ✅ close/restart/erase | ✅ origin refused on pinned FeltKit | ✅ SW stop, offline | — | ⚠️ F4 | — | — | **PARTIALLY VERIFIED** (not shipped) |
 
 ## C. Test and evidence report
 
-All on the candidate `41e194a` unless noted.
+All on the candidate `48d7c6c` unless noted.
 
 | Run | Result |
 | --- | --- |
 | 1.0 baseline suite (`278ae9f`) | 28/28 pass |
 | Candidate before fixes (`6123d80`), Node 22 and 26 | 49 tests: 48 pass, **1 fail** (F1), 0 skipped with the model and runtime |
 | Merge parents `49c0229` / `ca23484` | 34/34 · 41 pass + 2 skipped — the failure is the merge's |
-| **Candidate, clean `npm ci` in a fresh checkout, Node 26** | `npm ci` 0 vulnerabilities · `tsc` clean · voice weights verified · **53/53 pass, 0 skipped** (real Pocket TTS through ONNX Runtime 1.24.3) |
+| **Candidate, clean `npm ci` in a fresh checkout, Node 26** | `npm ci` 0 vulnerabilities · `tsc` clean · voice weights verified · **55/55 pass, 0 skipped** (real Pocket TTS through ONNX Runtime 1.24.3) |
 | **CI `test` job (new), GitHub, Node 26** | pass |
 | `npm run build:ios` (generate, native dependencies, native typecheck, Hermes compile), Node 26 | pass · `1.1.0 (10100)` · 4.0 MB bundle |
 | `npm run test:extension` (Chromium, temporary server) | 17 pass, 0 fail, 2 skipped by design (F4) |
 | `npm run legal` | regenerated pages identical to `public/` |
 | **Upgrade 1.0 → 1.1**, two processes: 1.0's own code (`278ae9f`) writes, 1.1's opens | every record, setting, text and favorite kept; 1.0 audio still owned (so the open-time sweep keeps it); 1.1 kinds added and survive restart. Kept as `tests/upgrade.test.ts` over data 1.0 wrote (`tests/fixtures/`), so CI runs it on every commit |
 | **Backups across versions** | 1.1 merges a 1.0 backup; a 1.0 phone merges a 1.1 backup (5 docs; the new `practiceId` rides along unused) |
-| **HTTP probe, real server, two self-made keys** | isolation holds; no key → 401; F2 and F3 reproduced, F2 fixed and re-probed |
+| **HTTP probe, real server, two self-made keys** | isolation holds; no key → 401; F2 and F3 reproduced. After the fixes, a default server answers every `store.*`/`audio.*` call 403 and gives no upload link, while accounts and backups work; with `BECOME_HOSTED_APP=1` the host keeps records and 64 MB recordings, and deleting the account leaves none |
+| `extension/m0/build-app.mjs` (the real `.app`) | built; its backend has `HOSTED_APP = true` compiled in and its manifest grants `store.*`, `files.*` and the files service |
 
 Reproduce: `npm ci && npm test` (add `npm run voice` and `ONNXRUNTIME_NODE=<path to onnxruntime-node@1.24.3>` for
 the speech test); `npm run build:ios`; `npm run test:extension`.
@@ -94,7 +95,7 @@ No coupling was added: the fixes stay inside BECOME's own functions.
 | --- | --- | --- | --- | --- | --- |
 | **F1** | P1 | The merge `6123d80` broke the host store: it refused 1.1's `practice` and `voice`, so the Store could not open over the host (extension/`.app`). Both parents were green; **CI never ran `npm test`**. | `feltkit/store.ts`; CI `test` job (tsc + `npm test`, Node 26, also on `tests/**`) | `the host keeps every kind the phone's Store has` (loops over `KINDS`, so the two cannot drift again) | Fixed, `4da93dc` |
 | **F2** | P1 | `account.remove` answered `deleted: true` and left the caller's host-kept records and recordings. | `feltkit/account.ts`, `forgetRecordings` in `feltkit/audio.ts` | `deleting the account also takes the records and recordings…` (and nobody else's; idempotent) | Fixed, `4da93dc`; re-probed over HTTP |
-| **F3** | P1 for any deployed server · n/a for the iOS release | `store.*`/`audio.*` need no account and no quota: any self-made key got a 64 MB upload link and stored 64 MB in 5 s. 1.0 allowed ~720 KB per key. Rate limit is per key, and keys are free. | **Open — owner decision** (below) | — | Open |
+| **F3** | P1 for any deployed server · n/a for the iOS release | `store.*`/`audio.*` need no account and no quota: any self-made key got a 64 MB upload link and stored 64 MB in 5 s. 1.0 allowed ~720 KB per key. Rate limit is per key, and keys are free. | Owner chose: keep them off public servers. `HOSTED_APP` in `feltkit/app.ts`: off unless `BECOME_HOSTED_APP=1`; off, the role and the files service are exactly 1.0's. The `.app` build turns it on in its copy. | `tests/public-server.test.ts` (every store and audio call refused by default; account and backup unchanged) | Fixed, `48d7c6c`; re-probed over HTTP in both modes |
 | F4 | P2 | `auth.trustedOrigins` has no effect on the pinned FeltKit 0.6.13. | Move the pin when the extension is pursued | existing extension tests switch on it | Open |
 | F5 | P2 | No device archive existed from the candidate; `builds/ios/` holds 1.0.0 only (the last 1.1 archive is from `de02131`). | Candidate committed with `[archive]` | — | See F |
 | F6 | P2 | The live website already serves the 1.1 privacy policy (byte-identical to `public/privacy.html`) while 1.0 is with Apple; `docs/app-store-1.1.md` says not before release. It over-describes 1.0 (AI voice, mirror, subscriptions). | Owner: redeploy 1.0's pages, or accept | — | Open |
@@ -103,23 +104,21 @@ No coupling was added: the fixes stay inside BECOME's own functions.
 | F9 | P3 | Metro's transform cache in the temp folder is shared between two checkouts on one machine and can bundle the other checkout's file layer. CI's cache-hit path already uses `--reset-cache`. | — | — | Noted |
 | F10 | P3 | `build:ios` rewrites `.feltkit/native/package-lock.json` (only npm's `libc` annotations; no version changes). | — | — | Noted |
 
-**F3 decision.** No shipped iOS build calls these functions, so this does not block the App Store release. It does
-block deploying this server where strangers can reach it. Either keep the experiment's functions off public
-deployments, or give them an account requirement and a per-key storage cap. Both change the experiment's behaviour,
-so it is the owner's call.
+**Operating rule from F3.** Never set `BECOME_HOSTED_APP=1` on a server strangers can reach. A host that needs it (an
+AppBoundry `.app`, a private test server) is one where the operator controls who holds a key.
 
 ## F. Release candidate assessment
 
 | | |
 | --- | --- |
-| Commit | `41e194a27ffe5a70e787b47ca36146300d4c460b` |
+| Commit | `48d7c6cd9db257a586f84f9dd083c5f6f2b32dd8` |
 | Clean install | `npm ci` from the lockfile, Node 26, outside the working copy: pass |
 | JS/Hermes bundle | builds; app `1.1.0 (10100)` |
 | Voice weights | 7 files, each pinned to a commit and SHA-256 (`scripts/voice-model.mjs`); verified |
 | Release flags | `EXPO_PUBLIC_BECOME_TEST_PLANS` is set only on the CI `build` (Simulator) job, never the `archive` job |
 | Server address | **must stay unset** for the 1.1 archive: the privacy policy, the App Store answers (Data Not Collected) and the manifest all assume no account |
 | Migration | none needed: no FeltDB or format change; 1.0 data verified to open; downgrade is not possible on the App Store |
-| CI on this commit | `test` job (tsc + `npm test`, Node 26): **pass**. Simulator build, the five journeys and the device archive: **queued behind earlier runs when this was written** — run `52836240964`. Not counted as passed until it finishes. |
+| CI on this commit | Run `52838436353`. `test` (tsc + `npm test`, Node 26): **pass**. Simulator Release `build` (macOS): **pass**. The five Simulator journeys and the device archive: **queued when this was written**; not counted as passed until they finish. |
 
 ## G. Final recommendation
 
@@ -133,12 +132,12 @@ It is not ready because the parts of 1.1 people pay for, and the parts that touc
 never been seen working on the hardware they ship on. Absence of that evidence is not a pass. The exit gates, all
 outside this environment:
 
-1. CI on `41e194a` green: build, the five Simulator jobs, and the device archive (section F).
+1. CI on `48d7c6c` green: the five Simulator jobs and the device archive (section F; the build already passed).
 2. StoreKit sandbox on an iPhone: buy each plan, upgrade/downgrade, cancel, expire, restore after reinstall, refusal,
    Ask to Buy (`docs/app-store-1.1.md`). C3 is unverified until then.
 3. On the oldest supported iPhone: the mirror's camera, AI voice speed and memory, and whether it sounds like the person.
 4. Legal review of the new sections (F7), and the website's policy decision (F6).
 5. Archive built **without** `EXPO_PUBLIC_FELTKIT_URL`, signed, and its version confirmed as `1.1.0 (10100)`.
 
-With 1–5 done, the recommendation becomes READY FOR PRODUCTION for the iOS app. F3 must be settled before any public
-deployment of the server, independently of the app.
+With 1–5 done, the recommendation becomes READY FOR PRODUCTION for the iOS app. The server is fit for a public
+deployment as it is by default (F3); the operating rule above must hold.
