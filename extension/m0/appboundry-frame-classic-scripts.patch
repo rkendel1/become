@@ -1,0 +1,17 @@
+diff --git a/packages/appboundry-browser/src/frontend-frame.ts b/packages/appboundry-browser/src/frontend-frame.ts
+index 466c4e8..80df954 100644
+--- a/packages/appboundry-browser/src/frontend-frame.ts
++++ b/packages/appboundry-browser/src/frontend-frame.ts
+@@ -133,9 +133,11 @@ export function startFrontendFrame(scope: Window & typeof globalThis): void {
+     const html = new TextDecoder().decode(message.assets[message.entry]?.bytes ?? new Uint8Array());
+     const doc = new DOMParser().parseFromString(html, "text/html");
+     const modules = new Set([...doc.querySelectorAll("script[type=module][src]")].map(e => { try { return new URL(e.getAttribute("src")!, root).href; } catch { return ""; } }));
++    // [M0 local fix, not committed] A script the entry loads without type=module is classic, whatever words it contains.
++    const classic = new Set([...doc.querySelectorAll("script[src]:not([type=module])")].map(e => { try { return new URL(e.getAttribute("src")!, root).href; } catch { return ""; } }));
+     for (const [path, asset] of Object.entries(message.assets)) {
+       const url = new URL(path, root).href;
+-      const isModule = modules.has(url) || (/\.m?js$/.test(path) && /\b(import|export)\b/.test(new TextDecoder().decode(asset.bytes.subarray(0, 4096))));
++      const isModule = modules.has(url) || (!classic.has(url) && /\.m?js$/.test(path) && /\b(import|export)\b/.test(new TextDecoder().decode(asset.bytes.subarray(0, 4096))));
+       const parts: BlobPart[] = isModule ? [MODULE_PRELUDE, asset.bytes as Uint8Array<ArrayBuffer>] : [asset.bytes as Uint8Array<ArrayBuffer>];
+       blobs.set(url, URL.createObjectURL(new Blob(parts, { type: asset.contentType })));
+     }

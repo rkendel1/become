@@ -3,7 +3,9 @@
 import { createApi } from "@feltdb/feltkit/client";
 import type * as account_module from "../account.js";
 import type * as app_module from "../app.js";
+import type * as audio_module from "../audio.js";
 import type * as backup_module from "../backup.js";
+import type * as store_module from "../store.js";
 
 /** Typed references to every query and mutation. Type-only imports: no backend code reaches the browser. */
-export const api = createApi<{ "account": typeof account_module; "app": typeof app_module; "backup": typeof backup_module }>();
+export const api = createApi<{ "account": typeof account_module; "app": typeof app_module; "audio": typeof audio_module; "backup": typeof backup_module; "store": typeof store_module }>();

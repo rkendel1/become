@@ -15,7 +15,8 @@ type Phase = "ready" | "starting" | "recording" | "paused" | "checking" | "revie
 const VERDICT = { good: null, quiet: "That came out quiet. BECOME will lift it, but a second try closer to the phone will sound better.", loud: "Some of it was too loud and may crackle. Try again with the phone a little further away.", silent: "BECOME heard nothing. Check that nothing covers the microphone, and try again." };
 
 export function Record({ navigation, route }: Props<"Record">) {
-  useKeepAwake();
+  // A browser may refuse the wake lock (a hidden page, headless): then there is nothing to release when the studio closes.
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const c = useTheme(), script = useDoc("script", route.params.scriptId), parts = paragraphs(script?.body ?? ""), takes = useList("take").filter((t) => t.scriptId === route.params.scriptId);
   const [way, setWay] = useState<"whole" | "parts">(route.params.paragraph == null ? "whole" : "parts"), [index, setIndex] = useState(route.params.paragraph ?? 0);
   const [phase, setPhase] = useState<Phase>("ready"), [problem, fail] = useState(""), [denied, deny] = useState(false), [note, setNote] = useState(""), [bars, setBars] = useState<number[]>([]), [result, setResult] = useState<{ uri: string; levels: Awaited<ReturnType<typeof measure>> } | null>(null);

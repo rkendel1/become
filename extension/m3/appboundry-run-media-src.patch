@@ -1,0 +1,13 @@
+diff --git a/packages/appboundry-host/src/http.ts b/packages/appboundry-host/src/http.ts
+index 1d18e17..0735a2e 100644
+--- a/packages/appboundry-host/src/http.ts
++++ b/packages/appboundry-host/src/http.ts
+@@ -689,7 +689,7 @@ export async function serve(host: ArtifactHost, options: { port?: number; bind?:
+     // Application routes (no file extension) get the entry page; a missing file is a 404.
+     if (!asset && !/\.[a-z0-9]+$/i.test(path)) asset = host.artifact.assets.get(manifest.frontend.entry);
+     if (!asset) return false;
+-    response.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'");
++    response.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'");
+     response.writeHead(200, {
+       "Content-Type": asset.entry.contentType,
+       "Content-Length": asset.bytes.byteLength,
