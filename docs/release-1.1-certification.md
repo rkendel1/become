@@ -47,7 +47,7 @@ the 1.1 App Store scope; they are in `extension/CONVERGENCE.md`. Nothing found i
 | C4 Model/Store | ✅ | ✅ **1.0 data opened by 1.1, cross-process; in CI** | ✅ | ✅ crash-injection harness (1.0) | — | ✅ 1.0⇄1.1 backups | — | — | **VERIFIED** |
 | C5 Composer | ✅ | — | — | — | — | ✅ | — | — | **VERIFIED** |
 | C6 Legal | ✅ pages = source | — | ⚠️ live site early (F6) | — | — | — | ✅ | ⚠️ unreviewed (F7) | **PARTIALLY VERIFIED** |
-| C7 Screens | ⏳ Simulator (CI) | — | — | — | — | — | ✅ native typecheck | — | **see F CI** |
+| C7 Screens | ✅ Simulator journeys (CI, 5 jobs) | — | — | — | — | — | ✅ native typecheck | — | **VERIFIED on Simulator** (device: G) |
 | C8 Manifest | ✅ empty without server | — | ✅ | — | — | — | ✅ | — | **VERIFIED** |
 | C9 Server | ❌→✅ F1 fixed | ❌→✅ F2 fixed | ✅ isolation over HTTP · ❌→✅ F3 off by default | ✅ | ⚠️ 64 MB in 5 s where hosted | ⚠️ F4 | — | ✅ one switch, documented | **VERIFIED** for a default server; hosted mode **PARTIALLY VERIFIED** (not shipped) |
 | C10 Extension | ✅ 17/17 in Chromium | ✅ close/restart/erase | ✅ origin refused on pinned FeltKit | ✅ SW stop, offline | — | ⚠️ F4 | — | — | **PARTIALLY VERIFIED** (not shipped) |
@@ -97,7 +97,7 @@ No coupling was added: the fixes stay inside BECOME's own functions.
 | **F2** | P1 | `account.remove` answered `deleted: true` and left the caller's host-kept records and recordings. | `feltkit/account.ts`, `forgetRecordings` in `feltkit/audio.ts` | `deleting the account also takes the records and recordings…` (and nobody else's; idempotent) | Fixed, `4da93dc`; re-probed over HTTP |
 | **F3** | P1 for any deployed server · n/a for the iOS release | `store.*`/`audio.*` need no account and no quota: any self-made key got a 64 MB upload link and stored 64 MB in 5 s. 1.0 allowed ~720 KB per key. Rate limit is per key, and keys are free. | Owner chose: keep them off public servers. `HOSTED_APP` in `feltkit/app.ts`: off unless `BECOME_HOSTED_APP=1`; off, the role and the files service are exactly 1.0's. The `.app` build turns it on in its copy. | `tests/public-server.test.ts` (every store and audio call refused by default; account and backup unchanged) | Fixed, `48d7c6c`; re-probed over HTTP in both modes |
 | F4 | P2 | `auth.trustedOrigins` has no effect on the pinned FeltKit 0.6.13. | Move the pin when the extension is pursued | existing extension tests switch on it | Open |
-| F5 | P2 | No device archive existed from the candidate; `builds/ios/` holds 1.0.0 only (the last 1.1 archive is from `de02131`). | Candidate committed with `[archive]` | — | See F |
+| F5 | P2 | No device archive existed from the candidate; `builds/ios/` holds 1.0.0 only (the last 1.1 archive is from `de02131`). | Candidate committed with `[archive]` | — | Fixed: CI archive from `48d7c6c` (unsigned; signing is gate 5) |
 | F6 | P2 | The live website already serves the 1.1 privacy policy (byte-identical to `public/privacy.html`) while 1.0 is with Apple; `docs/app-store-1.1.md` says not before release. It over-describes 1.0 (AI voice, mirror, subscriptions). | Owner: redeploy 1.0's pages, or accept | — | Open |
 | F7 | P2 | The new voice/biometric/subscription sections have not been reviewed by someone qualified (`docs/app-store-1.1.md`). | Owner | — | Open |
 | F8 | P3 | The free 60 s of AI voice is a local setting: Delete everything or a reinstall resets it; the last paragraph may overrun it. | — | — | Accepted |
@@ -118,7 +118,7 @@ AppBoundry `.app`, a private test server) is one where the operator controls who
 | Release flags | `EXPO_PUBLIC_BECOME_TEST_PLANS` is set only on the CI `build` (Simulator) job, never the `archive` job |
 | Server address | **must stay unset** for the 1.1 archive: the privacy policy, the App Store answers (Data Not Collected) and the manifest all assume no account |
 | Migration | none needed: no FeltDB or format change; 1.0 data verified to open; downgrade is not possible on the App Store |
-| CI on this commit | Run `52838436353`. `test` (tsc + `npm test`, Node 26): **pass**. Simulator Release `build` (macOS): **pass**. The five Simulator journeys and the device archive: **queued when this was written**; not counted as passed until they finish. |
+| CI on this commit | Run `52838436353`, all 8 jobs **pass**: `test` (tsc + `npm test`, Node 26), Simulator Release `build`, the five Simulator journeys (`journey`, `listing`, `mirror`, `details`, `voice`) and the device `archive`. The archive artifact says `built-from` `48d7c6c`, version `1.1.0 (10100)`; it is **unsigned** (`CODE_SIGNING_ALLOWED=NO`), its job sets no server address, and its bundle has no test-plans flag and no host (the one `localhost:3000` string is the `__DEV__`-only fallback in `native/lib/account.ts`, empty in Release). |
 
 ## G. Final recommendation
 
@@ -132,12 +132,12 @@ It is not ready because the parts of 1.1 people pay for, and the parts that touc
 never been seen working on the hardware they ship on. Absence of that evidence is not a pass. The exit gates, all
 outside this environment:
 
-1. CI on `48d7c6c` green: the five Simulator jobs and the device archive (section F; the build already passed).
+1. ~~CI on `48d7c6c` green~~ **passed**: all 8 jobs, run `52838436353` (section F).
 2. StoreKit sandbox on an iPhone: buy each plan, upgrade/downgrade, cancel, expire, restore after reinstall, refusal,
    Ask to Buy (`docs/app-store-1.1.md`). C3 is unverified until then.
 3. On the oldest supported iPhone: the mirror's camera, AI voice speed and memory, and whether it sounds like the person.
 4. Legal review of the new sections (F7), and the website's policy decision (F6).
 5. Archive built **without** `EXPO_PUBLIC_FELTKIT_URL`, signed, and its version confirmed as `1.1.0 (10100)`.
 
-With 1–5 done, the recommendation becomes READY FOR PRODUCTION for the iOS app. The server is fit for a public
+With 2–5 done, the recommendation becomes READY FOR PRODUCTION for the iOS app. The server is fit for a public
 deployment as it is by default (F3); the operating rule above must hold.
