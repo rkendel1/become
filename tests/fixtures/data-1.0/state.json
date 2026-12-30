@@ -1,0 +1,7 @@
+{"layout":"feltdb.snapshot.lines/1","version":2,"timestamp":1798663355751,"meta":{"instance_id":"file:/tmp/claude-0/s/568362407322/scratchpad/upgrade/f","sequence":0,"peers":[],"sequences":{},"retention_time":1798663355750.5254},"journal":{"generation":1,"commit":0,"header":"FJ3H"},"body_digest":"sha256:edb1684186ec361e4070fa2e39430e4e4efbf9c613b8f57c6114020a154daf4d",
+"applied_transactions":[
+],
+"rows":{
+},
+"events":[
+]}

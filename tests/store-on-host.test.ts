@@ -2,8 +2,10 @@
  * The store's records kept by the application's host (feltkit/store.ts), as an AppBoundry `.app` keeps them: over real
  * functions, with the same `Store` (shared/store.ts) the phone uses on its own FeltDB.
  */
+import "./hosted.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
 import { createTestApp } from "@feltdb/feltkit/testing";
 import { api } from "../feltkit/_generated/api.js";
 import { Store, type State } from "../shared/store.js";
@@ -70,5 +72,38 @@ test("two people on one host never see or change each other's records; nobody si
     await t.as(person("bo")).mutation(api.store.erase, {});
     assert.equal((await t.as(person("ada")).query(api.store.all, { collection: "identity" })).length, 1, "Bo's erase left Ada's");
     await assert.rejects(t.query(api.store.all, { collection: "identity" }), { code: "UNAUTHORIZED" });
+  } finally { await t.close(); }
+});
+
+test("the host keeps every kind the phone's Store has, so the two cannot drift apart", async () => {
+  const { KINDS } = await import("../shared/model.js");
+  const t = await createTestApp();
+  try {
+    const as = t.as(person("ada"));
+    for (const kind of [...KINDS, "setting"]) {
+      await as.mutation(api.store.commit, { operations: [{ collection: kind, id: `${kind}-1`, value: JSON.stringify({ id: `${kind}-1` }) }] });
+      assert.equal((await as.query(api.store.all, { collection: kind })).length, 1, `${kind} is kept`);
+    }
+  } finally { await t.close(); }
+});
+
+test("deleting the account also takes the records and recordings the host kept for that key, and nobody else's", async () => {
+  const t = await createTestApp();
+  try {
+    const keyed = () => ({ id: `acct_${createHash("sha256").update(randomBytes(32).toString("base64url")).digest("hex")}`, type: "user" as const, roles: ["person"] });
+    const me = keyed(), other = keyed();
+    for (const p of [me, other]) {
+      await t.as(p).mutation(api.account.create, {});
+      await t.as(p).mutation(api.store.commit, { operations: [{ collection: "identity", id: "i", value: JSON.stringify({ id: "i", name: p.id }) }] });
+      await t.as(p).mutation(api.audio.write, { name: "take.wav", index: 0, count: 1, data: "AAAA" });
+    }
+    await t.as(me).mutation(api.account.remove, {});
+    assert.deepEqual(await t.as(me).query(api.store.all, { collection: "identity" }), [], "no record is left behind");
+    assert.deepEqual(await t.as(me).query(api.audio.list, {}), [], "no recording is left behind");
+    const left = await t.runtime.instance.handle("test").collection<{ owner: string }>("records").find({});
+    assert.deepEqual(left.map((r) => r.owner), [other.id], "records keeps only the other person's");
+    assert.equal((await t.as(other).query(api.audio.list, {})).length, 1, "the other person's recording is untouched");
+    // Idempotent: asked again after a lost answer, it still succeeds.
+    assert.deepEqual(await t.as(me).mutation(api.account.remove, {}), { deleted: true });
   } finally { await t.close(); }
 });

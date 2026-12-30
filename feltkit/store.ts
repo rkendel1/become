@@ -13,7 +13,7 @@ import { fail, s } from "@feltdb/feltkit";
 import { app } from "./app.js";
 
 /** BECOME's record collections (shared/model.ts KINDS) and its settings: the only names a commit may write. */
-const COLLECTIONS = new Set(["identity", "script", "version", "take", "session", "playlist", "play", "routine", "reflection", "setting"]);
+const COLLECTIONS = new Set(["identity", "script", "version", "take", "session", "playlist", "play", "routine", "reflection", "practice", "voice", "setting"]);
 /** Far above a year of scripts: a record is one identity, script or recording's metadata. */
 const MAX_VALUE = 200_000;
 /** One commit is one decision of the store: a deletion with what depends on it is the largest. */

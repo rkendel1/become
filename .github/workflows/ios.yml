@@ -1,12 +1,23 @@
 name: ios
 on:
   push:
-    paths: ["native/**", "feltkit/**", "shared/**", "scripts/**", "e2e/**", "listing/**", "package*.json", ".github/workflows/ios.yml"]
+    paths: ["native/**", "feltkit/**", "shared/**", "scripts/**", "e2e/**", "listing/**", "tests/**", "package*.json", ".github/workflows/ios.yml"]
 permissions: { contents: read }
 env:
   MAESTRO_CLI_NO_ANALYTICS: "1"
   MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
 jobs:
+  # The server, the store, FeltDB on the phone's file layer, audio, composer, encryption: every commit, on the Node the app declares.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26 }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
   build:
     runs-on: macos-26
     timeout-minutes: 60

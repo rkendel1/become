@@ -32,6 +32,11 @@ async function partsOf(ctx: { services: { files: { list(f?: { metadata?: Record<
   return parts.filter((p) => p.metadata?.owner === owner && (!name || p.metadata?.recording === name));
 }
 
+/** Every recording `owner` has, gone: what deleting the account takes with it (feltkit/account.ts). */
+export async function forgetRecordings(ctx: { services: { files: { list(f?: { metadata?: Record<string, string | number | boolean> }): Promise<Part[]>; remove(id: string): Promise<unknown> } } }, owner: string) {
+  for (const p of await partsOf(ctx, owner)) await ctx.services.files.remove(p.id);
+}
+
 /** Largest recording: the most a direct upload's checksum is verified for (AppPort Services), ~6 minutes of 44.1 kHz stereo. */
 export const MAX_RECORDING_BYTES = 64 * 1024 * 1024;
 
