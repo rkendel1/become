@@ -196,3 +196,13 @@ export function secondLook(body: string): string[] {
   if (/\bI['’]?m? (am )?not (a |an )?(stupid|worthless|failure|loser|ugly)\b|\bI (hate|despise) myself\b/i.test(body)) notes.push("A line here is hard on you. Try saying what you want to do instead.");
   return notes;
 }
+
+/** The next draft whose words differ from the ones there now, or null when these answers have no other. */
+export function redrafted(identity: Parameters<typeof compose>[0], script: { mode: Mode; minutes: number; context?: string; drafts?: number }, now: string) {
+  const from = (script.drafts ?? 0) + 1;
+  for (let count = from; count < from + 20; count++) {
+    const { body } = compose(identity, script.mode, script.minutes, script.context ?? "", count);
+    if (body !== now) return { count, body };
+  }
+  return { count: from, body: null };
+}

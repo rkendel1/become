@@ -19,7 +19,9 @@ dist/
 .feltdb/
 *.app/
 *.log
-shots/
-maestro/
-screens/
+/shots/
+# Fetched by scripts/voice-model.mjs.
+/native/assets/voice/
+/maestro/
+/screens/
 .vercel

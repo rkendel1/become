@@ -18,6 +18,10 @@ import { EditIdentity, IdentityDetail } from "./screens/identity";
 import { NewScript, Script, Versions } from "./screens/script";
 import { Mix, Record, Take } from "./screens/studio";
 import { History, Player, Playlist, Recording, Routine, Routines } from "./screens/listen";
+import { Mirror, Mirroring, Practice } from "./screens/mirror";
+import { Plans } from "./screens/plans";
+import { Speak, Voice } from "./screens/voice";
+import { watchPlans } from "./lib/plans";
 import { Account, Legal, Reflect, Reflections, Settings } from "./screens/you";
 
 const Stack = createNativeStackNavigator<Routes>();
@@ -36,6 +40,7 @@ function Tabs() {
 
 function Shell() {
   const c = useTheme(), base = c.dark ? DarkTheme : DefaultTheme;
+  useEffect(watchPlans, []);
   useEffect(() => (INSTANCE ? backUpWhenLeaving() : undefined), []);
   return (
     <NavigationContainer ref={nav} onReady={() => onReminderTapped((id) => { const session = db().get("session", db().get("routine", id)?.sessionId); if (session) { void play(session); nav.navigate("Player"); } else nav.navigate("Tabs", { screen: "Listen" }); })} theme={{ ...base, colors: { ...base.colors, primary: c.moss, background: c.bg, card: c.bg, text: c.ink, border: c.line } }}>
@@ -49,6 +54,9 @@ function Shell() {
         <Stack.Screen name="Record" component={Record} />
         <Stack.Screen name="Take" component={Take} options={{ title: "Voice recording" }} />
         <Stack.Screen name="Mix" component={Mix} options={{ title: "Make a recording" }} />
+        <Stack.Screen name="Voice" component={Voice} />
+        <Stack.Screen name="Speak" component={Speak} />
+        <Stack.Screen name="Plans" component={Plans} options={{ title: "Plans" }} />
         <Stack.Screen name="Player" component={Player} options={{ headerShown: false, presentation: "fullScreenModal" }} />
         <Stack.Screen name="Recording" component={Recording} />
         <Stack.Screen name="Playlist" component={Playlist} options={{ title: "Playlist" }} />
@@ -57,6 +65,9 @@ function Shell() {
         <Stack.Screen name="Routine" component={Routine} options={{ title: "Routine" }} />
         <Stack.Screen name="Reflect" component={Reflect} options={{ title: "Reflect" }} />
         <Stack.Screen name="Reflections" component={Reflections} options={{ title: "Reflections" }} />
+        <Stack.Screen name="Mirror" component={Mirror} options={{ title: "Mirror" }} />
+        <Stack.Screen name="Mirroring" component={Mirroring} options={{ headerShown: false, presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />
+        <Stack.Screen name="Practice" component={Practice} options={{ title: "Practice" }} />
         <Stack.Screen name="Settings" component={Settings} options={{ title: "Settings" }} />
         <Stack.Screen name="Account" component={Account} options={{ title: "Account" }} />
         <Stack.Screen name="Legal" component={Legal} />

@@ -3,7 +3,7 @@ import { AppState, Linking, View } from "react-native";
 import { usePreventRemove } from "@react-navigation/native";
 import { createAudioPlayer, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, type AudioPlayer } from "expo-audio";
 import { useKeepAwake } from "expo-keep-awake";
-import { AMBIENCES, clock, DEFAULT_MIX, paragraphs, type Mix as MixSettings, type Take as TakeDoc } from "../../shared/model";
+import { AMBIENCES, clock, DEFAULT_MIX, generated, paragraphs, type Mix as MixSettings, type Take as TakeDoc } from "../../shared/model";
 import { audioFile, db, discardUnfinished, remove, useDoc, useList } from "../lib/db";
 import { pause, play, stop } from "../lib/player";
 import { chooseTakes, doneRecording, keepTake, measure, ambienceUri, mixSeconds, produce, readyToRecord, RECORDING } from "../lib/studio";
@@ -105,6 +105,7 @@ function Trim({ take, navigation }: { take: TakeDoc; navigation: Props<"Take">["
   return (
     <Screen footer={<Button testID="save-take" title="Save" onPress={save} />}>
       {problem ? <Notice tone="danger">{problem}</Notice> : null}
+      {generated(take) ? <Notice icon="waveform">Said by your AI voice, not recorded.</Notice> : null}
       <Field label="Name" value={name} onChangeText={setName} maxLength={60} returnKeyType="done" />
       <View style={{ gap: 12, marginTop: 10 }}>
         <Waveform peaks={take.peaks} height={90} from={start / take.seconds} to={end / take.seconds} at={status.currentTime / take.seconds} />
@@ -118,7 +119,7 @@ function Trim({ take, navigation }: { take: TakeDoc; navigation: Props<"Take">["
 
 export function Mix({ navigation, route }: Props<"Mix">) {
   const c = useTheme(), script = useDoc("script", route.params.scriptId), takes = useList("take").filter((t) => t.scriptId === route.params.scriptId), session = useDoc("session", route.params.sessionId);
-  const [title, setTitle] = useState(session?.title ?? script?.title ?? "My recording"), [mix, setMix] = useState<MixSettings>(session?.mix ?? DEFAULT_MIX), [ids, setIds] = useState<string[]>(() => { const kept = session?.takeIds.filter((id) => takes.some((t) => t.id === id)); return kept?.length ? kept : chooseTakes(takes).map((t) => t.id); });
+  const [title, setTitle] = useState(session?.title ?? script?.title ?? "My recording"), [mix, setMix] = useState<MixSettings>(session?.mix ?? DEFAULT_MIX), [ids, setIds] = useState<string[]>(() => { const kept = session?.takeIds.filter((id) => takes.some((t) => t.id === id)); if (kept?.length) return kept; const given = route.params.takeIds?.filter((id) => takes.some((t) => t.id === id)); return given?.length ? given : chooseTakes(takes).map((t) => t.id); });
   const [making, setMaking] = useState<number | null>(null), [problem, fail] = useState(""), [playing, setPlaying] = useState(false), cancel = useRef(false), players = useRef<AudioPlayer[]>([]);
   const chosen = ids.map((id) => takes.find((t) => t.id === id)).filter((t): t is TakeDoc => Boolean(t)), seconds = mixSeconds(chosen, mix), change = (m: Partial<MixSettings>) => setMix((old) => ({ ...old, ...m })), percent = (v: number) => `${Math.round(v * 100)}%`;
   const quiet = () => { for (const p of players.current) p.remove(); players.current = []; setPlaying(false); };
@@ -142,7 +143,7 @@ export function Mix({ navigation, route }: Props<"Mix">) {
     let file = "";
     try {
       const made = await produce(chosen, mix, setMaking, () => cancel.current); file = made.file;
-      const fields = { title: title.trim() || script.title, scriptId: script.id, identityId: script.identityId, takeIds: chosen.map((t) => t.id), mix, file, seconds: made.seconds, peaks: made.peaks };
+      const fields = { title: title.trim() || script.title, scriptId: script.id, identityId: script.identityId, takeIds: chosen.map((t) => t.id), mix, generated: chosen.some(generated), file, seconds: made.seconds, peaks: made.peaks };
       if (session) await stop((s) => s.id === session.id);
       const kept = session ? await db().patch("session", session.id, fields) : await db().add("session", { ...fields, favorite: false });
       if (session) { const old = audioFile(session.file); if (old.exists) old.delete(); }
@@ -169,7 +170,7 @@ export function Mix({ navigation, route }: Props<"Mix">) {
         {chosen.length > 1 || mix.rounds > 1 ? <Range label="Pause between parts" value={mix.pause} max={15} step={1} onChange={(pause) => change({ pause })} show={(v) => `${v} s`} /> : null}
         <Text size="note">Times through</Text><Chips label="Times through" value={mix.rounds} onChange={(rounds) => change({ rounds })} options={[1, 2, 3, 4].map((n) => ({ id: n, name: n === 1 ? "Once" : `${n} times` }))} />
       </Section>
-      {takes.length > 1 ? <Section title="Voice recordings"><Group>{[...chosen, ...takes.filter((t) => !ids.includes(t.id))].map((t) => { const at = ids.indexOf(t.id); return <Row key={t.id} chevron={false} selected={at >= 0} icon={at >= 0 ? "checkmark.circle.fill" : "circle"} title={t.name} detail={`${clock(t.end - t.start)} · ${t.paragraph === null ? "Whole script" : `Paragraph ${t.paragraph + 1}`}`} onPress={() => setIds(at >= 0 ? ids.filter((i) => i !== t.id) : [...ids, t.id])} />; })}</Group><Text size="small" tone="soft">They play in this order.</Text></Section> : null}
+      {takes.length > 1 ? <Section title="Voice recordings"><Group>{[...chosen, ...takes.filter((t) => !ids.includes(t.id))].map((t) => { const at = ids.indexOf(t.id); return <Row key={t.id} chevron={false} selected={at >= 0} icon={at >= 0 ? "checkmark.circle.fill" : "circle"} title={t.name} detail={`${clock(t.end - t.start)} · ${t.paragraph === null ? "Whole script" : `Paragraph ${t.paragraph + 1}`}${generated(t) ? " · AI voice" : ""}`} onPress={() => setIds(at >= 0 ? ids.filter((i) => i !== t.id) : [...ids, t.id])} />; })}</Group><Text size="small" tone="soft">They play in this order.</Text></Section> : null}
     </Screen>
   );
 }
